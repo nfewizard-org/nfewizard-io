@@ -1,6 +1,6 @@
 {
   "name": "@nfewizard/danfe",
-  "version": "1.0.8",
+  "version": "1.1.0",
   "description": "Geração de DANFE/DACTE em PDF para NFe, NFCe e CTe",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
