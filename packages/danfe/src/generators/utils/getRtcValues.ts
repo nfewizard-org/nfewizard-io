@@ -132,4 +132,42 @@ export function documentoTemRtc(det: any, total: any): boolean {
     return nosItens || getTotaisRtc(total) !== null;
 }
 
+const naoZero = (v: unknown): boolean => isPresent(v) && Number(String(v).replace(',', '.')) !== 0;
+
+/**
+ * Linhas facultativas do quadro "Total do ICMS / IPI" (NT 2026.010 §4.4). A linha só é impressa quando algum dos
+ * campos dela existe no XML com valor diferente de zero; nada é inferido.
+ */
+export function getLinhasIcmsOpcionais(total: any): CampoTotalRtc[][] {
+    const t = total?.ICMSTot;
+    if (!t) return [];
+    const linhas: CampoTotalRtc[][] = [
+        [
+            { rotulo: 'VALOR DO FCP', valor: t.vFCP },
+            { rotulo: 'VALOR DO FCP RETIDO POR ST', valor: t.vFCPST },
+            { rotulo: 'VALOR DO DIFAL NA UF DE DESTINO', valor: t.vICMSUFDest },
+            { rotulo: 'VALOR DO FCP NA UF DE DESTINO', valor: t.vFCPUFDest },
+        ],
+        [
+            { rotulo: 'BC DO ICMS MONOFÁSICO', valor: t.qBCMono },
+            { rotulo: 'VALOR DO ICMS MONOFÁSICO', valor: t.vICMSMono },
+            { rotulo: 'BC DO ICMS MONOFÁSICO POR RETENÇÃO', valor: t.qBCMonoReten },
+            { rotulo: 'VALOR DO ICMS MONOFÁSICO POR RETENÇÃO', valor: t.vICMSMonoReten },
+        ],
+    ];
+    return linhas.filter((linha) => linha.some((c) => naoZero(c.valor)));
+}
+
+/** Quadro "Cálculo do ISSQN" (NT §4.4): só quando o XML traz ISSQNtot. */
+export function getIssqn(total: any, emit: any): CampoTotalRtc[] | null {
+    const q = total?.ISSQNtot;
+    if (!q) return null;
+    return [
+        { rotulo: 'INSCRIÇÃO MUNICIPAL', valor: emit?.IM },
+        { rotulo: 'VALOR TOTAL DOS SERVIÇOS', valor: q.vServ },
+        { rotulo: 'BASE DE CÁLCULO DO ISSQN', valor: q.vBC },
+        { rotulo: 'VALOR TOTAL DO ISSQN', valor: q.vISS },
+    ];
+}
+
 export { isPresent as valorPresente };

@@ -24,7 +24,8 @@ import { format, parseISO } from 'date-fns';
 import PDFDocument from 'pdfkit';
 import { ValidaCPFCNPJ } from '@nfewizard/shared';
 import { getCstOrCsosn } from './utils/getCstOrCsosn';
-import { documentoTemRtc, getItemRtc, getTotaisRtc, TotaisRtc } from './utils/getRtcValues';
+import { MARGENS_PAISAGEM, renderPaisagem } from './NFEDanfePaisagem';
+import { CampoTotalRtc, documentoTemRtc, getIssqn, getItemRtc, getLinhasIcmsOpcionais, getTotaisRtc, TotaisRtc } from './utils/getRtcValues';
 
 // Suporte para módulos ES
 const __filename = fileURLToPath(import.meta.url);
@@ -56,9 +57,16 @@ class NFeGerarDanfe {
     crtOffset: number;
     /** Espaço extra do bloco "Total do IBS / CBS / IS" (NT 2026.010 §4.1) */
     rtcTotOffset: number;
+    /** Espaço extra das linhas facultativas do ICMS e do quadro do ISSQN */
+    opcionaisOffset = 0;
     totaisRtc: TotaisRtc | null;
+    /** Linhas facultativas do Total do ICMS/IPI (FCP, DIFAL, monofásico) e quadro do ISSQN, só no leiaute RTC */
+    linhasIcmsOpcionais: CampoTotalRtc[][] = [];
+    issqn: CampoTotalRtc[] | null = null;
     /** Usa o leiaute de itens da NT 2026.010 quando o XML traz IBS/CBS/IS */
     usarLeiauteRtc: boolean;
+    /** tpImp=2 com dados da Reforma Tributária: leiaute paisagem da NT 2026.010 */
+    paisagem = false;
     exibirMarcaDaguaDanfe?: boolean;
     doc: InstanceType<typeof PDFDocument>;
     barcodeBuffer: Buffer | null = null;
@@ -95,18 +103,25 @@ class NFeGerarDanfe {
         this.totaisRtc = getTotaisRtc(total);
         this.rtcTotOffset = this.totaisRtc ? 7 + (this.totaisRtc.monofasicos.length > 0 ? 46 : 23) : 0;
         this.usarLeiauteRtc = documentoTemRtc(det, total);
+        if (this.usarLeiauteRtc) {
+            this.linhasIcmsOpcionais = getLinhasIcmsOpcionais(total);
+            this.issqn = getIssqn(total, emit);
+            this.opcionaisOffset = this.linhasIcmsOpcionais.length * 23 + (this.issqn ? 30 : 0);
+        }
         if (dest) this.dest = dest;
 
         if (this.protNFe?.infProt.nProt) {
             this.enviada = true;
         }
 
+        this.paisagem = this.usarLeiauteRtc && String(ide.tpImp) === '2';
+
         // Área útil ignorando margem à direita (22.68) e esquerda (5.67) = 566.93
         this.doc = new PDFDocument({
-            margins: { top: 22, right: 22.68, bottom: 12, left: 5.67 },
+            margins: this.paisagem ? MARGENS_PAISAGEM : { top: 22, right: 22.68, bottom: 12, left: 5.67 },
             size: 'a4', // 595.28 * 841.89
             bufferPages: true,
-            layout: 'portrait',
+            layout: this.paisagem ? 'landscape' : 'portrait',
             font: 'Times-Roman',
         });
     }
@@ -756,10 +771,32 @@ class NFeGerarDanfe {
         });
         _buildCalcImposto();
 
+        /** Linhas facultativas do Total do ICMS/IPI (NT 2026.010 §4.4): FCP, DIFAL e ICMS monofásico */
+        const drawLinha = (campos: CampoTotalRtc[], y: number) => {
+            const cellW = 566.93 / 4;
+            campos.forEach((campo, j) => {
+                const x = left + j * cellW;
+                this.doc.rect(x, y, cellW, 23).stroke();
+                this.doc.fontSize(campo.rotulo.length > 28 ? 4.2 : 5).font('Times-Roman').text(campo.rotulo, x + 4, y + 5, {
+                    characterSpacing: 0.3,
+                    width: cellW - 6,
+                    lineBreak: false,
+                });
+                const texto = campo.valor === undefined || campo.valor === null || campo.valor === '' ? '' : this.formatDecimal(campo.valor);
+                this.doc.fontSize(8).text(texto, x, y + 13, {
+                    characterSpacing: 1,
+                    align: 'right',
+                    width: cellW - 4,
+                });
+            });
+        };
+        this.linhasIcmsOpcionais.forEach((linha, i) => drawLinha(linha, topDestinatario + 166 + i * 23));
+        const icmsExtra = this.linhasIcmsOpcionais.length * 23;
+
         /** TOTAL DO IBS / CBS / IS (NT 2026.010 §4.1) — logo após o total do ICMS/IPI */
         const _buildTotalRtc = () => {
             if (!this.totaisRtc) return;
-            const topRtc = topDestinatario + 169;
+            const topRtc = topDestinatario + 169 + icmsExtra;
             const cellW = 566.93 / 4;
             this.doc.fontSize(6).font('Times-Bold').text('TOTAL DO IBS / CBS / IS', left, topRtc, {
                 characterSpacing: 0.5,
@@ -786,12 +823,30 @@ class NFeGerarDanfe {
         }
         _buildTotalRtc();
 
+        /** CÁLCULO DO ISSQN (NT 2026.010 §4.4) — só quando o XML traz ISSQNtot */
+        if (this.issqn) {
+            const topIssqn = topDestinatario + 169 + icmsExtra + this.rtcTotOffset;
+            this.doc.fontSize(6).font('Times-Bold').text('CÁLCULO DO ISSQN', left, topIssqn, {
+                characterSpacing: 0.5,
+            });
+            const campos = this.issqn.map((c, i) => i === 0 ? { ...c, valor: c.valor } : c);
+            const cellW = 566.93 / 4;
+            campos.forEach((campo, j) => {
+                const x = left + j * cellW;
+                this.doc.rect(x, topIssqn + 6, cellW, 23).stroke();
+                this.doc.fontSize(5).font('Times-Roman').text(campo.rotulo, x + 4, topIssqn + 11, { characterSpacing: 0.3, width: cellW - 6, lineBreak: false });
+                // a inscrição municipal é texto; os demais campos são valores
+                const texto = j === 0 ? String(campo.valor ?? '') : (campo.valor === undefined || campo.valor === '' ? '' : this.formatDecimal(campo.valor));
+                this.doc.fontSize(8).text(texto, x, topIssqn + 19, { characterSpacing: 1, align: j === 0 ? 'left' : 'right', width: cellW - 4 });
+            });
+        }
+
     }
 
     _builTransporte() {
         const { top, left } = this.doc.page.margins;
         this.setLineStyle(0.75, '#1c1c1c');
-        const topDestinatario = top + 233 + this.faturaOffset + this.crtOffset + this.rtcTotOffset;
+        const topDestinatario = top + 233 + this.faturaOffset + this.crtOffset + this.rtcTotOffset + this.opcionaisOffset;
 
         const getModFrete = () => {
             // * 0=Contratação do Frete por conta do Remetente (CIF)
@@ -984,11 +1039,11 @@ class NFeGerarDanfe {
         const { left } = this.doc.page.margins;
         this.setLineStyle(0.75, '#1c1c1c');
 
-        this.doc.fontSize(6).font('Times-Bold').fillColor('black').text('DADOS DO PRODUTO / SERVIÇOS', left, 452 + this.faturaOffset + this.crtOffset + this.rtcTotOffset, {
+        this.doc.fontSize(6).font('Times-Bold').fillColor('black').text('DADOS DO PRODUTO / SERVIÇOS', left, 452 + this.faturaOffset + this.crtOffset + this.rtcTotOffset + this.opcionaisOffset, {
             characterSpacing: 0.5,
         });
 
-        const tableTop = 458 + this.faturaOffset + this.crtOffset + this.rtcTotOffset;
+        const tableTop = 458 + this.faturaOffset + this.crtOffset + this.rtcTotOffset + this.opcionaisOffset;
         const defaultItemHeight = 15;
         let y = tableTop;
         let currentPage = 0;
@@ -1317,8 +1372,6 @@ class NFeGerarDanfe {
                 characterSpacing: 0.5,
             });
         };
-        title(452 + this.faturaOffset + this.crtOffset + this.rtcTotOffset);
-
         const header = (top: number) => {
             cols.forEach((c, i) => {
                 this.doc.rect(xs[i], top, c.w, defaultItemHeight).fillAndStroke('#DDDDDD', '#1c1c1c');
@@ -1408,12 +1461,29 @@ class NFeGerarDanfe {
             return itemHeight;
         };
 
-        const tableTop = 458 + this.faturaOffset + this.crtOffset + this.rtcTotOffset;
+        const tableTop = 458 + this.faturaOffset + this.crtOffset + this.rtcTotOffset + this.opcionaisOffset;
         let y = tableTop;
-        header(tableTop);
 
         const limite = this.doc.page.height - 160;
         const itens = Array.isArray(this.det) ? this.det : [this.det];
+
+        const estimaAltura = (item: DetProd) => {
+            const c = montaCelulas(item);
+            this.doc.font('Times-Roman').fontSize(6);
+            return Math.max(defaultItemHeight, this.doc.heightOfString(c.desc, { width: cols[0].w - 6 }) + 8, Math.max(c.bases.length, c.aliq.length, c.valores.length) * lineH + 6);
+        };
+
+        // Sem espaço para o primeiro item na página 1 (muitos quadros facultativos): a grade começa na página seguinte
+        if (tableTop + 15 + estimaAltura(itens[0]) > limite) {
+            this.doc.addPage();
+            y = 185;
+            title(175);
+            header(185);
+        } else {
+            title(452 + this.faturaOffset + this.crtOffset + this.rtcTotOffset + this.opcionaisOffset);
+            header(tableTop);
+        }
+
         for (const item of itens) {
             // estima altura para decidir quebra de página antes de desenhar
             const c = montaCelulas(item);
@@ -1483,6 +1553,15 @@ class NFeGerarDanfe {
             await this.generateBarcode(chave);
 
             this.doc.pipe(fs.createWriteStream(this.outputPath));
+
+            if (this.paisagem) {
+                renderPaisagem(this);
+                this.doc.end();
+                return {
+                    message: `  DANFE Gerada em '${this.outputPath}'`,
+                    success: true,
+                };
+            }
 
             this.drawHeader(true);
 

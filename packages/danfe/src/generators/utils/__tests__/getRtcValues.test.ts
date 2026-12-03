@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { aliquotaRtc, documentoTemRtc, getItemRtc, getTotaisRtc } from '../getRtcValues';
+import { aliquotaRtc, documentoTemRtc, getIssqn, getItemRtc, getLinhasIcmsOpcionais, getTotaisRtc } from '../getRtcValues';
 
 const gIBSCBS = (comRed: boolean) => ({
     vBC: '100.00',
@@ -67,5 +67,24 @@ describe('DANFE RTC - NT 2026.010', () => {
         expect(documentoTemRtc([{ imposto: { ICMS: {} } }], { ICMSTot: {} })).toBe(false);
         expect(documentoTemRtc({ imposto: { IBSCBS: {} } }, { ICMSTot: {} })).toBe(true);
         expect(documentoTemRtc([{ imposto: {} }], { IBSCBSTot: {} })).toBe(true);
+    });
+
+    it('linhas facultativas do ICMS: só aparecem com algum valor diferente de zero', () => {
+        expect(getLinhasIcmsOpcionais({ ICMSTot: { vFCP: '0.00', vFCPST: '0.00', vICMSUFDest: '0.00' } })).toEqual([]);
+
+        const fcp = getLinhasIcmsOpcionais({ ICMSTot: { vFCP: '1.50', vFCPST: '0.00', vICMSUFDest: '2.00', vFCPUFDest: '0.50' } });
+        expect(fcp).toHaveLength(1);
+        expect(fcp[0].map((c) => c.valor)).toEqual(['1.50', '0.00', '2.00', '0.50']);
+
+        const mono = getLinhasIcmsOpcionais({ ICMSTot: { qBCMono: '10', vICMSMono: '3.00' } });
+        expect(mono).toHaveLength(1);
+        expect(mono[0][0].rotulo).toBe('BC DO ICMS MONOFÁSICO');
+        expect(getLinhasIcmsOpcionais({})).toEqual([]);
+    });
+
+    it('ISSQN: só com ISSQNtot no XML, sem inventar a inscrição municipal', () => {
+        expect(getIssqn({ ICMSTot: {} }, { IM: '1' })).toBeNull();
+        const q = getIssqn({ ISSQNtot: { vServ: 50, vBC: 50, vISS: 2.5 } }, {});
+        expect(q.map((c) => c.valor)).toEqual([undefined, 50, 50, 2.5]);
     });
 });
