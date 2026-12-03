@@ -389,6 +389,30 @@ try {
 }
 ```
 
+### NT 2025.002-RTC — Atualização da Data de Previsão de Entrega (evento 112150)
+
+`NFE_AtualizacaoDataPrevisaoEntrega` registra o evento **112150** para a NF-e modelo 55: o emitente atualiza a data de previsão de entrega (`ide/dPrevEntrega`, B10a) depois da autorização, e o débito sai do mês previsto inicialmente na apuração assistida do IBS/CBS. Use quando a entrega continua prevista e só a data muda; se o fornecimento não será realizado, o evento é outro (112140).
+
+**Roteamento:** o 112150 é autorizado exclusivamente na **SVRS**, não na SEFAZ da UF da nota. A lib envia o evento ao Registro de Eventos da SVRS (homologação e produção) sozinha, inclusive quando ele vai junto com eventos da UF no mesmo `NFE_RecepcaoEvento`.
+
+```typescript
+await nfeWizard.NFE_AtualizacaoDataPrevisaoEntrega({
+    idLote: 1,
+    evento: [{
+        cOrgao: 41, tpAmb: 2, CNPJ: '12345678000195', chNFe: '41261112345678000195550010000034041833418270',
+        dhEvento: '2026-12-03T10:00:00-03:00', tpEvento: '112150', nSeqEvento: 1, verEvento: '1.00',
+        detEvento: {
+            descEvento: 'Atualização da Data de Previsão de Entrega', cOrgaoAutor: 41, tpAutor: 1,
+            verAplic: '1.0.0', dPrevEntrega: '2026-12-20',
+        },
+    }],
+});
+```
+
+- `dPrevEntrega` no formato `AAAA-MM-DD`; `tpAutor` é sempre `1` (emitente).
+- O `e112150_v1.00.xsd` foi montado a partir do leiaute da NT 2025.002-RTC v1.53 (item 8.18) e deve ser trocado pelo arquivo oficial do Pacote de Liberação quando for conferido.
+- Na emissão, `ide.dPrevEntrega` já existe nos tipos. As rejeições B10a-10 a B10a-50 (por exemplo, proibido na NFC-e e com `modFrete` 1, 4 ou 9) são aplicadas pela SEFAZ.
+
 ### NT 2026.006 — Vinculação com a Transação de Pagamento (split payment)
 
 A NT 2026.006 v1.01 cria, na NF-e e na NFC-e, o grupo `gPgtoVinc` (YC) e o evento **110300 – Vinculação Pagamento**, validados pelo Pacote de Liberação 010h. Em 2026 o preenchimento não é exigido em produção: os campos preparam o split payment previsto para 2027.

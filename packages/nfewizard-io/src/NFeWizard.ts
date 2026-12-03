@@ -32,6 +32,7 @@ import {
     EPEC,
     EmailParams,
     VinculacaoPagamento,
+    AtualizacaoDataPrevisaoEntrega,
     CancelamentoEvento,
 } from '@nfewizard/types/nfe';
 import { NFeWizardServiceImpl, NFeWizardImpl, NFeWizardProps, SchemaValidateMethod } from '@nfewizard/types/shared';
@@ -98,6 +99,9 @@ export class NFeWizard implements NFeWizardImpl {
     }
     async NFE_VinculacaoPagamento(evento: VinculacaoPagamento) {
         return await this.nfeWizardService.NFE_VinculacaoPagamento(evento);
+    }
+    async NFE_AtualizacaoDataPrevisaoEntrega(evento: AtualizacaoDataPrevisaoEntrega) {
+        return await this.nfeWizardService.NFE_AtualizacaoDataPrevisaoEntrega(evento);
     }
     async NFE_CancelamentoEvento(evento: CancelamentoEvento) {
         return await this.nfeWizardService.NFE_CancelamentoEvento(evento);

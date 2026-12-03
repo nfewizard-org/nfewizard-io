@@ -28,6 +28,7 @@ Inclua também informações detalhadas sobre o erro:
     - Totalizadores e impostos
     - Informações adicionais
     - Suporte para múltiplas páginas
+    - **Reforma Tributária (NT 2026.010 v1.00)**: quando o XML traz `IBSCBS`, `IS` ou totais `IBSCBSTot`/`ISTot`, o DANFE imprime o bloco "Total do IBS / CBS / IS" (com os monofásicos só se existirem no XML), o Código do Regime Tributário (`CRT`) no quadro do emitente com a área reservada do "Tipo de Regime de Apuração do IBS e da CBS" (sem conteúdo, até NT futura) e a grade de itens no leiaute da NT (CST/CFOP, bases de cálculo, alíquotas e valores de ICMS, IBS UF, IBS Município, CBS, IS e IPI, além do `cClassTrib`). Com redução de alíquota ou compra governamental (`gRed`), a alíquota impressa é a efetiva (`pAliqEfet`); sem `gRed`, a vigente. XML sem grupos da Reforma Tributária mantém o leiaute clássico. Linhas facultativas (FCP, FCP retido por ST, DIFAL, FCP UF destino e ICMS monofásico) e o quadro do ISSQN só são impressos quando existem no XML, com valor diferente de zero (ISSQN: com `ISSQNtot`). Com `ide.tpImp = 2` e dados da Reforma Tributária, o PDF sai em **paisagem** (canhoto na lateral direita, seções em largura total, mesmos campos). O QR Code ampliado aguarda NT futura.
 
 - **DANFE para NFCe**: Geração do Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica com:
     - QR Code para consulta

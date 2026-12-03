@@ -77,6 +77,7 @@ export { NFEDesconhecimentoDaOperacao } from './nfe/operations/NFERecepcaoEvento
 export { NFEOperacaoNaoRealizada } from './nfe/operations/NFERecepcaoEvento/NFEOperacaoNaoRealizada.js';
 export { NFEEpec } from './nfe/operations/NFERecepcaoEvento/NFEEpec.js';
 export { NFEVinculacaoPagamento } from './nfe/operations/NFERecepcaoEvento/NFEVinculacaoPagamento.js';
+export { NFEAtualizacaoDataPrevisaoEntrega } from './nfe/operations/NFERecepcaoEvento/NFEAtualizacaoDataPrevisaoEntrega.js';
 export { NFECancelamentoEvento } from './nfe/operations/NFERecepcaoEvento/NFECancelamentoEvento.js';
 
 // Export main NFeWizard adapter

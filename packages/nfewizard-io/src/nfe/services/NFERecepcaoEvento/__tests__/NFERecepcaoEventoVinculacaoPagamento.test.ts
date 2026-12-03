@@ -111,11 +111,53 @@ describe('NFERecepcaoEventoService - Vinculação Pagamento (110300) e Cancelame
     it('envia os dois eventos à SEFAZ autorizadora e os nomeia no retorno', () => {
         const servico = criarServico();
 
-        const { nacional, regional } = servico['separaEventosPorAmbiente']([vinculacao(), cancelamentoDaVinculacao()]);
+        const { nacional, regional, svrs } = servico['separaEventosPorAmbiente']([vinculacao(), cancelamentoDaVinculacao()]);
 
         expect(nacional).toHaveLength(0);
         expect(regional).toHaveLength(2);
+        expect(svrs).toHaveLength(0);
         expect(servico['getTipoEventoName']('110300')).toBe('Vinculação Pagamento');
         expect(servico['getTipoEventoName']('110001')).toBe('Cancelamento de Evento');
+    });
+});
+
+const atualizacaoDataPrevisaoEntrega = (): TipoEvento => ({
+    cOrgao: 41,
+    tpAmb: 2,
+    CNPJ: '12345678000195',
+    chNFe: CHAVE,
+    dhEvento: '2026-12-03T10:00:00-03:00',
+    tpEvento: '112150',
+    nSeqEvento: 1,
+    verEvento: '1.00',
+    detEvento: {
+        descEvento: 'Atualização da Data de Previsão de Entrega',
+        cOrgaoAutor: 41,
+        tpAutor: 1,
+        verAplic: 'nfewizard-teste',
+        dPrevEntrega: '2026-12-20',
+    },
+});
+
+describe('NFERecepcaoEventoService - Atualização da Data de Previsão de Entrega (112150)', () => {
+    it('monta o lote do evento 112150 válido no envEvento', async () => {
+        const xml = gerarLote(atualizacaoDataPrevisaoEntrega());
+
+        await expect(validar(xml)).resolves.toMatchObject({ success: true });
+        expect(xml).toContain(`<infEvento Id="ID112150${CHAVE}01"><cOrgao>41</cOrgao>`);
+        expect(xml).toContain('<detEvento versao="1.00"><descEvento>Atualização da Data de Previsão de Entrega</descEvento>'
+            + '<cOrgaoAutor>41</cOrgaoAutor><tpAutor>1</tpAutor><verAplic>nfewizard-teste</verAplic>'
+            + '<dPrevEntrega>2026-12-20</dPrevEntrega></detEvento>');
+    });
+
+    it('roteia o 112150 exclusivamente para a SVRS, separado dos eventos da UF', () => {
+        const servico = criarServico();
+
+        const { nacional, regional, svrs } = servico['separaEventosPorAmbiente']([atualizacaoDataPrevisaoEntrega(), vinculacao()]);
+
+        expect(svrs.map(e => e.tpEvento)).toEqual(['112150']);
+        expect(regional.map(e => e.tpEvento)).toEqual(['110300']);
+        expect(nacional).toHaveLength(0);
+        expect(servico['getTipoEventoName']('112150')).toBe('Atualização da Data de Previsão de Entrega');
     });
 });
