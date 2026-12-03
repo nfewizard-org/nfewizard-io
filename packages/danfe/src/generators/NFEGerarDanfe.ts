@@ -24,6 +24,7 @@ import { format, parseISO } from 'date-fns';
 import PDFDocument from 'pdfkit';
 import { ValidaCPFCNPJ } from '@nfewizard/shared';
 import { getCstOrCsosn } from './utils/getCstOrCsosn';
+import { documentoTemRtc, getItemRtc, getTotaisRtc, TotaisRtc } from './utils/getRtcValues';
 
 // Suporte para módulos ES
 const __filename = fileURLToPath(import.meta.url);
@@ -51,6 +52,13 @@ class NFeGerarDanfe {
     infAdic: InfAdic | undefined;
     cobr: Cobr | undefined;
     faturaOffset: number;
+    /** Espaço extra da linha "Código do Regime Tributário" no quadro do emitente (NT 2026.010 §4.2) */
+    crtOffset: number;
+    /** Espaço extra do bloco "Total do IBS / CBS / IS" (NT 2026.010 §4.1) */
+    rtcTotOffset: number;
+    totaisRtc: TotaisRtc | null;
+    /** Usa o leiaute de itens da NT 2026.010 quando o XML traz IBS/CBS/IS */
+    usarLeiauteRtc: boolean;
     exibirMarcaDaguaDanfe?: boolean;
     doc: InstanceType<typeof PDFDocument>;
     barcodeBuffer: Buffer | null = null;
@@ -83,6 +91,10 @@ class NFeGerarDanfe {
         } else {
             this.faturaOffset = 0;
         }
+        this.crtOffset = emit.CRT !== undefined && emit.CRT !== null && String(emit.CRT) !== '' ? 23 : 0;
+        this.totaisRtc = getTotaisRtc(total);
+        this.rtcTotOffset = this.totaisRtc ? 7 + (this.totaisRtc.monofasicos.length > 0 ? 46 : 23) : 0;
+        this.usarLeiauteRtc = documentoTemRtc(det, total);
         if (dest) this.dest = dest;
 
         if (this.protNFe?.infProt.nProt) {
@@ -374,17 +386,45 @@ class NFeGerarDanfe {
             });
         }
 
+        /** CÓDIGO DO REGIME TRIBUTÁRIO (NT 2026.010 §4.2) — somente na primeira página */
+        const _buildRegimeTributario = () => {
+            if (pos === 0 || this.crtOffset === 0) return;
+            const crtDesc: Record<string, string> = {
+                '1': '1 - SIMPLES NACIONAL',
+                '2': '2 - SIMPLES NACIONAL - EXCESSO DE SUBLIMITE DE RECEITA BRUTA',
+                '3': '3 - REGIME NORMAL',
+                '4': '4 - MEI',
+            };
+            const crt = String(this.emit.CRT);
+            this.doc.rect(left, topIdentificacao_1 + 144, 283.46, 23).stroke();
+            this.doc.fontSize(5).font('Times-Roman').text('CÓDIGO DO REGIME TRIBUTÁRIO', left + 4, topIdentificacao_1 + 148, {
+                characterSpacing: 0.5,
+            });
+            this.doc.fontSize(8).text(crtDesc[crt] || crt, left + 5, topIdentificacao_1 + 158, {
+                characterSpacing: 1,
+                width: 276,
+                lineBreak: false,
+                ellipsis: true,
+            });
+            // Área reservada, sem conteúdo até que NT futura publique a tag/ID de origem da informação
+            this.doc.rect(left + 283.46, topIdentificacao_1 + 144, 283.47, 23).stroke();
+            this.doc.fontSize(5).text('TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS', left + 287.46, topIdentificacao_1 + 148, {
+                characterSpacing: 0.5,
+            });
+        }
+
         _buildIdentificacaoEmit();
         _buildIdentificacaoDanfe();
         _buildIdentificacaoNFe();
         _buildIdentificacaoPessoa();
+        _buildRegimeTributario();
     }
 
     _buildDestinatario() {
         const { top, left } = this.doc.page.margins;
         const docDest = this.documento.mascaraCnpjCpf(this.dest?.CNPJCPF || this.dest?.CNPJ || this.dest?.CPF || '')
         this.setLineStyle(0.75, '#1c1c1c');
-        const topDestinatario = top + 90;
+        const topDestinatario = top + 90 + this.crtOffset;
 
         const _buildDestPessoa = () => {
             this.doc.rect(left, topDestinatario + 120, 398, 23).stroke();
@@ -548,7 +588,7 @@ class NFeGerarDanfe {
         const perRow = 7;
         const usableWidth = 566.93;
         const bandH = 23;
-        const topFatura = top + 283;
+        const topFatura = top + 283 + this.crtOffset;
         const formatVenc = (d?: string) => {
             if (!d)
                 return '';
@@ -592,7 +632,7 @@ class NFeGerarDanfe {
     _builCalculoImposto() {
         const { top, left } = this.doc.page.margins;
         this.setLineStyle(0.75, '#1c1c1c');
-        const topDestinatario = top + 173 + this.faturaOffset;
+        const topDestinatario = top + 173 + this.faturaOffset + this.crtOffset;
 
         const _buildCalcImposto = () => {
             /** LINHA 1 */
@@ -716,12 +756,42 @@ class NFeGerarDanfe {
         });
         _buildCalcImposto();
 
+        /** TOTAL DO IBS / CBS / IS (NT 2026.010 §4.1) — logo após o total do ICMS/IPI */
+        const _buildTotalRtc = () => {
+            if (!this.totaisRtc) return;
+            const topRtc = topDestinatario + 169;
+            const cellW = 566.93 / 4;
+            this.doc.fontSize(6).font('Times-Bold').text('TOTAL DO IBS / CBS / IS', left, topRtc, {
+                characterSpacing: 0.5,
+            });
+            const linhas = [this.totaisRtc.principais];
+            if (this.totaisRtc.monofasicos.length > 0) linhas.push(this.totaisRtc.monofasicos);
+            linhas.forEach((campos, i) => {
+                const y = topRtc + 6 + i * 23;
+                campos.forEach((campo, j) => {
+                    const x = left + j * cellW;
+                    this.doc.rect(x, y, cellW, 23).stroke();
+                    this.doc.fontSize(campo.rotulo.length > 28 ? 4.2 : 5).font('Times-Roman').text(campo.rotulo, x + 4, y + 5, {
+                        characterSpacing: 0.3,
+                        width: cellW - 6,
+                        lineBreak: false,
+                    });
+                    this.doc.fontSize(8).text(this.formatDecimal(campo.valor), x, y + 13, {
+                        characterSpacing: 1,
+                        align: 'right',
+                        width: cellW - 4,
+                    });
+                });
+            });
+        }
+        _buildTotalRtc();
+
     }
 
     _builTransporte() {
         const { top, left } = this.doc.page.margins;
         this.setLineStyle(0.75, '#1c1c1c');
-        const topDestinatario = top + 233 + this.faturaOffset;
+        const topDestinatario = top + 233 + this.faturaOffset + this.crtOffset + this.rtcTotOffset;
 
         const getModFrete = () => {
             // * 0=Contratação do Frete por conta do Remetente (CIF)
@@ -907,14 +977,18 @@ class NFeGerarDanfe {
     }
 
     _buildProdutos() {
+        if (this.usarLeiauteRtc) {
+            this._buildProdutosRtc();
+            return;
+        }
         const { left } = this.doc.page.margins;
         this.setLineStyle(0.75, '#1c1c1c');
 
-        this.doc.fontSize(6).font('Times-Bold').fillColor('black').text('DADOS DO PRODUTO / SERVIÇOS', left, 452 + this.faturaOffset, {
+        this.doc.fontSize(6).font('Times-Bold').fillColor('black').text('DADOS DO PRODUTO / SERVIÇOS', left, 452 + this.faturaOffset + this.crtOffset + this.rtcTotOffset, {
             characterSpacing: 0.5,
         });
 
-        const tableTop = 458 + this.faturaOffset;
+        const tableTop = 458 + this.faturaOffset + this.crtOffset + this.rtcTotOffset;
         const defaultItemHeight = 15;
         let y = tableTop;
         let currentPage = 0;
@@ -1208,6 +1282,150 @@ class NFeGerarDanfe {
             }
         } else {
             createTable(this.det);
+        }
+    }
+
+    /**
+     * Grade "Dados dos Produtos/Serviços" no leiaute da NT 2026.010 (modelo Vertical):
+     * DESCRIÇÃO | CST/CFOP | QTD/UN | VLR UNIT | VLR TOTAL | BASES DE CÁLCULO | ALÍQUOTAS | VALOR DOS TRIBUTOS
+     */
+    _buildProdutosRtc() {
+        const { left } = this.doc.page.margins;
+        this.setLineStyle(0.75, '#1c1c1c');
+
+        const cols = [
+            { key: 'desc', w: 142, title: 'DESCRIÇÃO DO PRODUTO / SERVIÇO' },
+            { key: 'cst', w: 50, title: 'CST /\nCFOP' },
+            { key: 'qtd', w: 46, title: 'QTD / UN' },
+            { key: 'unit', w: 46, title: 'VLR UNIT' },
+            { key: 'total', w: 46, title: 'VLR TOTAL' },
+            { key: 'bases', w: 78, title: 'BASES DE CÁLCULO' },
+            { key: 'aliq', w: 78, title: 'ALÍQUOTAS' },
+            { key: 'valores', w: 80.93, title: 'VALOR DOS TRIBUTOS' },
+        ] as const;
+        const xs: number[] = [];
+        cols.reduce((acc, c) => { xs.push(acc); return acc + c.w; }, left);
+
+        const defaultItemHeight = 15;
+        const lineH = 6.6;
+        const fmt = (v: unknown) => this.formatDecimal(v as any);
+        const pct = (v: unknown) => `${this.formatDecimal(v as any)}%`;
+        const linha = (rotulo: string, valor: string) => ({ rotulo, valor });
+
+        const title = (y: number) => {
+            this.doc.fontSize(6).font('Times-Bold').fillColor('black').text('DADOS DO PRODUTO / SERVIÇOS', left, y, {
+                characterSpacing: 0.5,
+            });
+        };
+        title(452 + this.faturaOffset + this.crtOffset + this.rtcTotOffset);
+
+        const header = (top: number) => {
+            cols.forEach((c, i) => {
+                this.doc.rect(xs[i], top, c.w, defaultItemHeight).fillAndStroke('#DDDDDD', '#1c1c1c');
+                this.setLineStyle(0.75, '#1c1c1c');
+                const duasLinhas = c.title.includes('\n');
+                this.doc.font('Times-Roman').fontSize(5.7).text(c.title, xs[i], top + (duasLinhas ? 2.8 : 5.4), {
+                    width: c.w,
+                    align: 'center',
+                });
+            });
+        };
+
+        const montaCelulas = (item: DetProd) => {
+            const rtc = getItemRtc(item.imposto);
+            const icms = item.imposto.ICMS as ICMS | undefined;
+            const CST = icms ? getCstOrCsosn(icms) : '';
+            const ipi = item.imposto.IPI?.IPITrib as any;
+
+            let vBC = '0,00', vICMS = '0,00', pICMS = '0,00';
+            if (icms) {
+                const grupo = Object.values(icms)[0] as any;
+                if (grupo) {
+                    vBC = fmt(grupo.vBC);
+                    vICMS = fmt(grupo.vICMS);
+                    pICMS = fmt(grupo.pICMS);
+                }
+            }
+
+            const bases = [linha('ICMS', vBC)];
+            const aliq = [linha('ICMS', `${pICMS}%`)];
+            const valores = [linha('ICMS', vICMS)];
+
+            if (rtc.temIBSCBS) {
+                bases.push(linha('IBS/CBS', fmt(rtc.vBC)));
+                aliq.push(linha('IBS UF', pct(rtc.pIBSUF)), linha('IBS MUN', pct(rtc.pIBSMun)), linha('CBS', pct(rtc.pCBS)));
+                valores.push(linha('IBS UF', fmt(rtc.vIBSUF)), linha('IBS MUN', fmt(rtc.vIBSMun)), linha('CBS', fmt(rtc.vCBS)));
+            }
+            if (rtc.temIS) {
+                bases.push(linha('IS', fmt(rtc.vBCIS)));
+                aliq.push(linha('IS', pct(rtc.pIS)));
+                valores.push(linha('IS', fmt(rtc.vIS)));
+            }
+            if (ipi) {
+                bases.push(linha('IPI', fmt(ipi.vBC)));
+                aliq.push(linha('IPI', pct(ipi.pIPI)));
+                valores.push(linha('IPI', fmt(ipi.vIPI)));
+            }
+
+            const complementos = [
+                item.prod.NCM ? `NCM ${item.prod.NCM}` : '',
+                rtc.cClassTrib ? `cClassTrib ${rtc.cClassTrib}` : '',
+            ].filter(Boolean).join('  ');
+            const desc = [item.prod.xProd || '', item.infAdProd || '', complementos].filter(Boolean).join('\n');
+
+            const quant = parseFloat(String(item.prod.qCom || item.prod.qTrib)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+            return { desc, CST, bases, aliq, valores, quant };
+        };
+
+        const row = (top: number, item: DetProd) => {
+            const c = montaCelulas(item);
+            this.doc.font('Times-Roman').fontSize(6);
+            const descH = this.doc.heightOfString(c.desc, { width: cols[0].w - 6 });
+            const maxLinhas = Math.max(c.bases.length, c.aliq.length, c.valores.length);
+            const itemHeight = Math.max(defaultItemHeight, descH + 8, maxLinhas * lineH + 6);
+
+            cols.forEach((col, i) => this.doc.rect(xs[i], top, col.w, itemHeight).stroke());
+
+            this.doc.fontSize(6);
+            this.doc.text(c.desc, xs[0] + 3, top + 4, { width: cols[0].w - 6 });
+            this.doc.text(`CST ${c.CST}\nCFOP ${item.prod.CFOP || ''}`, xs[1] + 2, top + 4, { width: cols[1].w - 4 });
+            this.doc.text(`${c.quant}\n${item.prod.uCom || item.prod.uTrib || ''}`, xs[2], top + 4, { width: cols[2].w - 2, align: 'right' });
+            const vUn = parseFloat(String(item.prod.vUnCom || item.prod.vUnTrib || '0'));
+            this.doc.text(vUn.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), xs[3], top + 4, { width: cols[3].w - 2, align: 'right' });
+            this.doc.text(fmt(item.prod.vProd), xs[4], top + 4, { width: cols[4].w - 2, align: 'right' });
+
+            const lista = (idx: number, linhas: { rotulo: string; valor: string }[]) => {
+                linhas.forEach((l, n) => {
+                    const y = top + 4 + n * lineH;
+                    this.doc.text(l.rotulo, xs[idx] + 3, y, { width: cols[idx].w / 2, lineBreak: false });
+                    this.doc.text(l.valor, xs[idx], y, { width: cols[idx].w - 3, align: 'right', lineBreak: false });
+                });
+            };
+            lista(5, c.bases);
+            lista(6, c.aliq);
+            lista(7, c.valores);
+
+            return itemHeight;
+        };
+
+        const tableTop = 458 + this.faturaOffset + this.crtOffset + this.rtcTotOffset;
+        let y = tableTop;
+        header(tableTop);
+
+        const limite = this.doc.page.height - 160;
+        const itens = Array.isArray(this.det) ? this.det : [this.det];
+        for (const item of itens) {
+            // estima altura para decidir quebra de página antes de desenhar
+            const c = montaCelulas(item);
+            this.doc.font('Times-Roman').fontSize(6);
+            const estimada = Math.max(defaultItemHeight, this.doc.heightOfString(c.desc, { width: cols[0].w - 6 }) + 8, Math.max(c.bases.length, c.aliq.length, c.valores.length) * lineH + 6);
+            if (y + 15 + estimada > limite) {
+                this.doc.addPage();
+                y = 185;
+                title(175);
+                header(185);
+            }
+            y += row(y + 15, item);
         }
     }
 

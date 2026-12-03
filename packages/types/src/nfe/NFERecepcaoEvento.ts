@@ -15,7 +15,7 @@
  * along with NFeWizard-io. If not, see <https://www.gnu.org/licenses/>.
  */
 
-export type TipoEvento = EventoCienciaDaOperacao | EventoCartaDeCorrecao | EventoCancelamento | EventoConfirmacaoDaOperacao | EventoEPEC | EventoOperacaoNaoRealizada | EventoDesconhecimentoDaOperacao | EventoVinculacaoPagamento | EventoCancelamentoEvento
+export type TipoEvento = EventoCienciaDaOperacao | EventoCartaDeCorrecao | EventoCancelamento | EventoConfirmacaoDaOperacao | EventoEPEC | EventoOperacaoNaoRealizada | EventoDesconhecimentoDaOperacao | EventoVinculacaoPagamento | EventoAtualizacaoDataPrevisaoEntrega | EventoCancelamentoEvento
 
 export interface EventoNFe {
     /**
@@ -714,6 +714,88 @@ export interface VinculacaoPagamento {
      * @param {EventoVinculacaoPagamento} evento - Máximo de 20 eventos por lote
      */
     evento: EventoVinculacaoPagamento[]
+}
+
+/**
+ * Atualização da Data de Previsão de Entrega (112150) - NT 2025.002-RTC (item 8.18)
+ * Permite ao emitente da NF-e modelo 55 atualizar a data de previsão de entrega ou disponibilização do bem
+ * (ide/dPrevEntrega, B10a), removendo o débito do mês em que ela foi prevista inicialmente.
+ * Autorizado exclusivamente na SVRS: a lib envia ao Registro de Eventos da SVRS (homologação e produção).
+ * Se o fornecimento não será realizado, o evento correto é outro (112140), não este.
+ */
+interface EventoAtualizacaoDataPrevisaoEntrega {
+    /**
+     * @param {number} cOrgao - Código da UF do emitente
+     */
+    cOrgao: number;
+    /**
+     * @param {number} tpAmb - Identificação do Ambiente: 1- Produção; 2- Homologação;
+     */
+    tpAmb: number;
+    /**
+     * @param {string} CNPJ - CNPJ do emitente (autor do evento)
+     */
+    CNPJ?: string;
+    /**
+     * @param {string} CPF - CPF do emitente (autor do evento)
+     */
+    CPF?: string;
+    /**
+     * @param {string} chNFe - Chave de Acesso da NF-e (modelo 55) cuja data de previsão de entrega será atualizada
+     */
+    chNFe: string;
+    /**
+     * @param {string} dhEvento - Data e hora do evento no formato AAAA-MM-DD-Thh:mm:ssTZD (UTC – Universal Coordinated Time)
+     */
+    dhEvento: string;
+    /**
+     * @param {string} tpEvento - 112150 Atualização da Data de Previsão de Entrega
+     */
+    tpEvento: '112150';
+    /**
+     * @param {number} nSeqEvento - Sequencial do evento para o mesmo tipo de evento
+     */
+    nSeqEvento: number;
+    /**
+     * @param {string} verEvento - Versão do grupo de detalhe do evento ("1.00").
+     */
+    verEvento: string;
+    /**
+     * @param {any} detEvento - Detalhes do evento (schema e112150_v1.00.xsd).
+     */
+    detEvento: {
+        /**
+         * @param {string} descEvento - "Atualização da Data de Previsão de Entrega"
+         */
+        descEvento: 'Atualização da Data de Previsão de Entrega';
+        /**
+         * @param {number} cOrgaoAutor - Código da UF do emitente
+         */
+        cOrgaoAutor: number;
+        /**
+         * @param {number} tpAutor - Informar 1=Empresa Emitente
+         */
+        tpAutor: 1;
+        /**
+         * @param {string} verAplic - Versão do aplicativo do autor do evento (1 a 20 caracteres)
+         */
+        verAplic: string;
+        /**
+         * @param {string} dPrevEntrega - Nova data da previsão de entrega ou disponibilização do bem, no formato AAAA-MM-DD
+         */
+        dPrevEntrega: string;
+    };
+}
+
+export interface AtualizacaoDataPrevisaoEntrega {
+    /**
+     * @param {number} idLote - Identificador de controle do Lote de envio do Evento. Número sequencial único para identificação do Lote, de uso exclusivo do autor do evento. O Web Service não faz qualquer uso deste identificador.
+     */
+    idLote: number;
+    /**
+     * @param {EventoAtualizacaoDataPrevisaoEntrega} evento - Máximo de 20 eventos por lote
+     */
+    evento: EventoAtualizacaoDataPrevisaoEntrega[]
 }
 
 /**

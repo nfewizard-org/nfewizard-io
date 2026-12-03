@@ -39,6 +39,7 @@ import {
     ProtNFe,
     EmailParams,
     VinculacaoPagamento,
+    AtualizacaoDataPrevisaoEntrega,
     CancelamentoEvento
 } from '../nfe/index.js';
 
@@ -99,6 +100,7 @@ export interface NFeWizardImpl {
     NFE_CartaDeCorrecao(evento: CartaDeCorrecao): Promise<GenericObject[]>;
     NFE_DesconhecimentoDaOperacao(evento: DesconhecimentoDaOperacao): Promise<GenericObject[]>;
     NFE_VinculacaoPagamento(evento: VinculacaoPagamento): Promise<GenericObject[]>;
+    NFE_AtualizacaoDataPrevisaoEntrega(evento: AtualizacaoDataPrevisaoEntrega): Promise<GenericObject[]>;
     NFE_CancelamentoEvento(evento: CancelamentoEvento): Promise<GenericObject[]>;
     NFE_DistribuicaoDFe(data: ConsultaNFe): Promise<GenericObject>;
     NFE_DistribuicaoDFePorUltNSU(data: DFePorUltimoNSU): Promise<GenericObject>;
