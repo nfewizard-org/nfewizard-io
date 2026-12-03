@@ -181,14 +181,12 @@ class NFCEAutorizacaoService extends BaseNFE implements NFCEAutorizacaoServiceIm
     }
 
     private diaEmissao(dhEmi: string) {
-        // Converte a string para uma data
-        const dataAtual = new Date(dhEmi);
-
-        // Extrai o dia com dois dígitos
-        const dia = dataAtual.getDate().toString().padStart(2, '0');
-
-        // Retorna o dia
-        return dia;
+        // Extrai o dia (DD) diretamente da string ISO para evitar problemas de fuso horário UTC.
+        // Em servidores UTC, getDate() retorna o dia seguinte durante a janela 21:00-23:59 BRT,
+        // e o QR Code da contingência offline deixa de corresponder ao documento.
+        const match = String(dhEmi).match(/^\d{4}-\d{2}-(\d{2})/);
+        if (match) return match[1];
+        return new Date(dhEmi).getUTCDate().toString().padStart(2, '0');
     }
 
     private calcularModulo11(sequencia: string) {

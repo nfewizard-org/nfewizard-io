@@ -165,3 +165,29 @@ describe('NFCEAutorizacaoService - chave de acesso com emitente pessoa física (
         expect(chaveAcesso.replace('NFe', '')).toMatch(/^[0-9]{44}$/);
     });
 });
+
+describe('NFCEAutorizacaoService - dia de emissão do QR Code offline', () => {
+    let service: any;
+
+    beforeEach(() => {
+        service = new NFCEAutorizacaoService();
+    });
+
+    it('deve extrair o dia correto de string ISO com offset BRT às 22:00', () => {
+        // 2026-01-15T22:00:00-03:00 → em UTC já é dia 16; o dia deve ser 15
+        expect(service['diaEmissao']('2026-01-15T22:00:00-03:00')).toBe('15');
+    });
+
+    it('deve extrair o dia correto às 23:59 BRT no último dia do mês', () => {
+        // 2026-06-30T23:59:59-03:00 → em UTC já é 01/07; o dia deve ser 30
+        expect(service['diaEmissao']('2026-06-30T23:59:59-03:00')).toBe('30');
+    });
+
+    it('deve manter dois dígitos em horário normal', () => {
+        expect(service['diaEmissao']('2026-07-02T08:00:00-03:00')).toBe('02');
+    });
+
+    it('deve usar o dia UTC quando a data não está em formato ISO', () => {
+        expect(service['diaEmissao']('Wed, 15 Jul 2026 12:00:00 GMT')).toBe('15');
+    });
+});
