@@ -155,3 +155,17 @@ describe('NFCEAutorizacaoService - NT 2026.005 Simples Nacional (modelo 65)', ()
         expect(xml).not.toMatch(/tpRegimeIBSCBS|cAtivSN|gTribSN/);
     });
 });
+
+describe('NFCEAutorizacaoService - ide sem cDV e verProc (#147)', () => {
+    it('grava o cDV calculado entre tpEmis e tpAmb e o verProc padrão depois do procEmi', async () => {
+        const lote = montarLote({ emit: { CRT: 1 } });
+        delete lote.NFe[0].infNFe.ide.cDV;
+        delete lote.NFe[0].infNFe.ide.verProc;
+
+        const xml = criarServico()['gerarXmlNFCEAutorizacao'](lote);
+
+        await expect(validar(xml)).resolves.toMatchObject({ success: true });
+        expect(xml).toMatch(/<tpEmis>1<\/tpEmis><cDV>\d<\/cDV><tpAmb>2<\/tpAmb>/);
+        expect(xml).toContain('<procEmi>0</procEmi><verProc>1.0.0.0</verProc></ide>');
+    });
+});

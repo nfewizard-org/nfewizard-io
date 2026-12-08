@@ -17,4 +17,16 @@ describe('ordenarIde', () => {
         expect(Object.keys(infNFe.ide)).toEqual(['cDV', 'tpAmb', 'xFoo']);
         expect(() => ordenarIde(undefined)).not.toThrow();
     });
+    it('não altera um ide que já está na ordem do leiaute', () => {
+        const ide = { cUF: 35, tpEmis: 1, cDV: 0, tpAmb: 2, procEmi: 0, verProc: 'app' };
+        ordenarIde({ ide });
+        expect(Object.keys(ide)).toEqual(['cUF', 'tpEmis', 'cDV', 'tpAmb', 'procEmi', 'verProc']);
+    });
+
+    it('coloca o verProc padrão depois do procEmi e antes do NFref', () => {
+        const infNFe: any = { ide: { tpEmis: 1, tpAmb: 2, procEmi: 0, NFref: [{ refNFe: '1' }] } };
+        infNFe.ide.verProc = '1.0.0.0';
+        ordenarIde(infNFe);
+        expect(Object.keys(infNFe.ide)).toEqual(['tpEmis', 'tpAmb', 'procEmi', 'verProc', 'NFref']);
+    });
 });
