@@ -361,6 +361,11 @@ export type DFeReferenciado = {
      * Se o documento referenciado não tiver item, indicar "1"
      */
     nItem?: number;
+    /**
+     * @param {1 | 2 | 3} indRefPerda - Indicador de referência de perda - [VC04] (NT 2025.002 v1.60)
+     * 1=IBS/CBS; 2=ICMS; 3=ambos (nota de débito por perda em estoque)
+     */
+    indRefPerda?: 1 | 2 | 3;
 }
 
 /**
@@ -505,7 +510,8 @@ export type Ide = {
         05=Transferência de crédito na sucessão;
         06=Pagamento antecipado;
         07=Perda em estoque;
-        08=Desenquadramento do SN
+        08=Desenquadramento do SN;
+        09=Retorno por recusa parcial na entrega (emitida pelo Destinatário) (NT 2025.002 v1.60)
      */
     tpNFDebito?: number;
     /**
@@ -582,6 +588,9 @@ export type Ide = {
      * @param {gPagAntecipado} gPagAntecipado - Grupo de notas de antecipação de pagamento - [BB01]
      * 
      * Informado para abater as parcelas de antecipação de pagamento, conforme Art. 10. § 4º
+     *
+     * @deprecated NT 2025.002 v1.60: o grupo passa a ser informado no item (`det[].gPagAntecipado`, VD01).
+     * O schema ainda aceita o grupo no `ide`, mas a RV BC01-10 (onda 3, homologação 29/03/2027 e produção 26/04/2027) veda o preenchimento aqui.
      */
     gPagAntecipado?: gPagAntecipado[] | gPagAntecipado;
 }
@@ -818,7 +827,16 @@ export type Emit = {
      * IE do Substituto Tributário da UF de destino da mercadoria, quando houver a retenção do ICMS ST para a UF de destino.
      */
     IEST?: string;
-    [key: string]: string | number | EnderEmit | undefined;
+    [key: string]: string | number | EnderEmit | gIdentificacaoAdicional | gContranotaPR | undefined;
+    /**
+     * @param {gIdentificacaoAdicional} gIdentificacaoAdicional - Identificação adicional do emitente - [C23] (NT 2025.002 v1.60)
+     * Informar o CPF quando o emitente é CNPJ, ou o CNPJ quando o emitente é CPF. A lib posiciona o grupo na ordem do leiaute.
+     */
+    gIdentificacaoAdicional?: gIdentificacaoAdicional;
+    /**
+     * @param {gContranotaPR} gContranotaPR - Contranota de produtor rural - [C26] (NT 2025.002 v1.60)
+     */
+    gContranotaPR?: gContranotaPR;
 }
 /** [EnderEmit] - Endereço do emitente */
 export type EnderEmit = {
@@ -1001,6 +1019,14 @@ export type Dest = {
      * Campo pode ser utilizado para informar o e-mail de recepção da NF-e indicada pelo destinatário (v2.0)
      */
     email?: string;
+    /**
+     * @param {string} cCIBObra - Código CIB-Obras / CNO (12 posições) - [E20] (NT 2025.002 v1.60)
+     */
+    cCIBObra?: string;
+    /**
+     * @param {gIdentificacaoAdicional} gIdentificacaoAdicional - Identificação adicional do destinatário - [E21] (NT 2025.002 v1.60)
+     */
+    gIdentificacaoAdicional?: gIdentificacaoAdicional;
 }
 /** [EnderDest] - Endereço do destinatário */
 export type EnderDest = {
@@ -1268,9 +1294,14 @@ export type DetProd = {
     vItem?: number;
     /**
      * @param {DFeReferenciado} DFeReferenciado -Documento Fiscal Eletrônico Referenciado	
-     * NT 2024.002.v1.10
+     * NT 2024.002.v1.10. Até 99 ocorrências na NT 2025.002 v1.60; mais de uma somente com tpNFDebito=07 (perda em estoque).
      */
-    DFeReferenciado?: DFeReferenciado;
+    DFeReferenciado?: DFeReferenciado | DFeReferenciado[];
+    /**
+     * @param {gPagAntecipadoItem} gPagAntecipado - Grupo de notas de antecipação de pagamento no item - [VD01] (NT 2025.002 v1.60)
+     * Substitui o grupo `ide.gPagAntecipado` (BC).
+     */
+    gPagAntecipado?: gPagAntecipadoItem;
 }
 
 /**
@@ -1382,6 +1413,11 @@ export type Prod = {
      */
     EXTIPI?: string;
     /**
+     * @param {string} nDPI - Número do Demonstrativo de Produto Internado (ZFM) - [I07] (NT 2025.002 v1.60)
+     * Formato AAAANNNNNNNNNND (15 posições, iniciando em 20). No XML vem depois de EXTIPI e antes de CFOP; a lib reposiciona o campo.
+     */
+    nDPI?: string;
+    /**
      * @param {number} CFOP - Código Fiscal de Operações e Prestações
      * Utilizar Tabela de CFOP.
      */
@@ -1467,7 +1503,9 @@ export type Prod = {
     /**
      * @param {number} indBemMovelUsado - Indicador de fornecimento de bem móvel usado - [I17c]
         Somente para fornecimentos de bem móvel usado adquirido de pessoa física que não seja contribuinte ou que seja inscrita como MEI.
-        1 - Bem Móvel Usado
+        1 - Bem Móvel Usado;
+        2 - Venda de Bens de Capital Usados (NT 2025.002 v1.60);
+        3 - Revenda de Bens de Capital (NT 2025.002 v1.60)
      */
     indBemMovelUsado?: number;
     /**
@@ -1503,6 +1541,11 @@ export type Prod = {
      * @param {InfProdEmb} infProdEmb -Informações da Embalagem do Produto (NT 2021.002)
      */
     infProdEmb?: InfProdEmb;
+    /**
+     * @param {identProd} identProd - Identificação do produto - [LC01] (NT 2025.002 v1.60)
+     * Alternativo aos grupos veicProd, med, arma, comb e nRECOPI. No XML vem por último dentro de `prod`.
+     */
+    identProd?: identProd;
 }
 
 /**
@@ -1889,6 +1932,11 @@ export type gIBSCBS = {
      */
     vBC: string;
     /**
+     * @param {gRedBC} gRedBC - Grupo de Redução da Base de Cálculo - [UB16a] (NT 2025.002 v1.60)
+     * Arts. 406 e 407 da LC 214/25. Somente com indBemMovelUsado=2 ou 3.
+     */
+    gRedBC?: gRedBC;
+    /**
      * @param {gIBSUF} gIBSUF - Grupo de Informações do IBS para a UF - [UB17]
      */
     gIBSUF: gIBSUF;
@@ -1951,6 +1999,10 @@ export type gIBSCBSMono = {
  * Transferências de Crédito - [UB106]
  */
 export type gTransfCred = {
+    /**
+     * @param {string} competApur - Competência de apuração (AAAA-MM) - [UB106a] (NT 2025.002 v1.60)
+     */
+    competApur: string;
     /**
      * @param {number | string} vIBS - Valor do IBS a ser transferido - [UB107]
      */
@@ -2103,6 +2155,11 @@ export type gCBS = {
      * NT 2025.002 v1.33 (UB56-10): alíquota zero é permitida somente quando emitente e destinatário estão na mesma área incentivada (ZFM ou ALC) e o NCM não é de produtos restritos (armas, fumo, bebidas alcoólicas, automóveis, perfumaria).
      */
     pCBS: string;
+    /**
+     * @param {1} indTransicao408 - Fornecimento enquadrado no Art. 408 da LC 214/25 - [UB56a] (NT 2025.002 v1.60)
+     * Permite pCBS zero.
+     */
+    indTransicao408?: 1;
     /**
      * @param {gDif} gDif - Grupo de Informações do Diferimento - [UB59]
      */
@@ -2424,6 +2481,11 @@ export type gEstornoCred = {
      * @param {number | string} vCBSEstCred - Valor da CBS a ser estornada - [UB118]
      */
     vCBSEstCred: number | string;
+    /**
+     * @param {string} dPerda - Data da perda, perecimento, roubo ou furto (AAAA-MM-DD) - [UB118a] (NT 2025.002 v1.60)
+     * Exigido quando tpNFDebito=07.
+     */
+    dPerda?: string;
 };
 
 /**
@@ -2442,6 +2504,11 @@ export type gCredPresOper = {
      * Utilizar tabela cCredPres (Anexo IV).
      */
     cCredPres: number | string;
+    /**
+     * @param {string} xDecPag - Declaração de pagamento ao fornecedor - [UB122a] (NT 2025.002 v1.60)
+     * Texto literal definido pela NT.
+     */
+    xDecPag?: string;
     /**
      * @param {gIBSCredPres} gIBSCredPres - Grupo de Informações do Crédito Presumido referente ao IBS - [UB123]
      */
@@ -6250,3 +6317,43 @@ export type NFeGerarXmlResponse = {
         xmlAssinado: string;
     }[];
 }
+
+/** [gIdentificacaoAdicional] - Identificação adicional do emitente/destinatário (C23 / E21, NT 2025.002 v1.60). Informar um dos dois. */
+export type gIdentificacaoAdicional =
+    | { CPFAdicional: string; CNPJAdicional?: never }
+    | { CNPJAdicional: string; CPFAdicional?: never };
+
+/** [gContranotaPR] - Contranota de produtor rural (C26, NT 2025.002 v1.60) */
+export type gContranotaPR = {
+    /** @param {1 | 2 | 3 | 4 | 5} cIndOpCN - Tipo de operação da contranota - [C27] */
+    cIndOpCN: 1 | 2 | 3 | 4 | 5;
+};
+
+/** [gPagAntecipado] no item (VD01, NT 2025.002 v1.60) */
+export type gPagAntecipadoItem = {
+    /** @param {gRefNFeAntecipado | gRefNFeAntecipado[]} gRefNFe - Referências das NF-e de antecipação (1 a 99) - [VD02] */
+    gRefNFe: gRefNFeAntecipado | gRefNFeAntecipado[];
+};
+
+export type gRefNFeAntecipado = {
+    /** @param {string} refNFe - Chave de acesso da NF-e (modelo 55) de antecipação de pagamento - [VD03] */
+    refNFe: string;
+};
+
+/** [identProd] - Identificação do produto (LC01, NT 2025.002 v1.60) */
+export type identProd = {
+    /** @param {string} tpIdentProd - 01=RENAVAM, 02, 03, 04, 05, 90, 91 ou 99=Sem controle de identificação - [LC02] */
+    tpIdentProd?: '01' | '02' | '03' | '04' | '05' | '90' | '91' | '99';
+    /** @param {string} cIdentProd - Código de identificação do produto (2 a 50 posições) - [LC03] */
+    cIdentProd?: string;
+    /** @param {0 | 1} indAutomotor - Identificador de veículo automotor */
+    indAutomotor?: 0 | 1;
+};
+
+/** [gRedBC] - Redução da base de cálculo do IBS e da CBS (UB16a, NT 2025.002 v1.60) */
+export type gRedBC = {
+    /** @param {number | string} vRedBCIBS - Valor da redução da BC do IBS - [UB16b] */
+    vRedBCIBS?: number | string;
+    /** @param {number | string} vRedBCCBS - Valor da redução da BC da CBS - [UB16c] */
+    vRedBCCBS?: number | string;
+};

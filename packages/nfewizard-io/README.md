@@ -1,6 +1,6 @@
 # NFeWizard-io 🪄
 
-## 🛠️ Lib atualizada com NT 2025.002 v.1.35 - Reforma Tributária
+## 🛠️ Lib atualizada com NT 2025.002 v.1.60 - Reforma Tributária
 
 ---
 
@@ -410,8 +410,27 @@ await nfeWizard.NFE_AtualizacaoDataPrevisaoEntrega({
 ```
 
 - `dPrevEntrega` no formato `AAAA-MM-DD`; `tpAutor` é sempre `1` (emitente).
-- O `e112150_v1.00.xsd` foi montado a partir do leiaute da NT 2025.002-RTC v1.53 (item 8.18) e deve ser trocado pelo arquivo oficial do Pacote de Liberação quando for conferido.
+- O `e112150_v1.00.xsd` é o oficial do Pacote de Liberação 010i v1.02.
 - Na emissão, `ide.dPrevEntrega` já existe nos tipos. As rejeições B10a-10 a B10a-50 (por exemplo, proibido na NFC-e e com `modFrete` 1, 4 ou 9) são aplicadas pela SEFAZ.
+
+### NT 2025.002-RTC v1.60 — novos campos da NF-e e da NFC-e
+
+Os schemas passam para o Pacote de Liberação 010i v1.02. Os campos novos são tipados em `@nfewizard/types` e a lib os coloca na posição do leiaute.
+
+```ts
+emit: { /* ... */ CRT: 3, gIdentificacaoAdicional: { CPFAdicional: '12345678909' } },
+dest: { /* ... */ cCIBObra: '123456789012' },
+det: [{
+    prod: { /* ... */ nDPI: '202600000000012', indBemMovelUsado: 2 },
+    imposto: { IBSCBS: { CST: '000', cClassTrib: '000001', gIBSCBS: { vBC: '100.00', gRedBC: { vRedBCIBS: '2.00' } /* ... */ } } },
+    DFeReferenciado: [{ chaveAcesso, nItem: 1, indRefPerda: 3 }],   // várias só com tpNFDebito = '07'
+    gPagAntecipado: { gRefNFe: [{ refNFe: chaveAntecipacao }] },   // substitui ide.gPagAntecipado
+}],
+```
+
+- `ide.gPagAntecipado` continua aceito pelo schema, mas está `@deprecated`: a RV BC01-10 o veda em 2027 (homologação 29/03/2027, produção 26/04/2027). A lib não converte um formato no outro, então mova o grupo para o item.
+- `total.IBSCBSTot.vBCIBSCBS` segue obrigatório no schema oficial do PL 010i, embora a NT trate o campo como facultativo (a RV W35-10 foi removida). Informe o valor.
+- Fora desta versão: o DANFE não imprime os campos novos (a NT de impressão ainda não os prevê) e os eventos do PL 010i ficam para a NT específica de eventos.
 
 ### NT 2026.006 — Vinculação com a Transação de Pagamento (split payment)
 

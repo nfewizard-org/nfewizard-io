@@ -98,3 +98,45 @@ describe('ordenarCamposSimplesNacional (NT 2026.005)', () => {
         expect(() => ordenarCamposSimplesNacional({ det: [null, { imposto: null }], total: null })).not.toThrow();
     });
 });
+
+describe('ordenarCamposRtcV160 (NT 2025.002 v1.60)', () => {
+    it('posiciona os grupos novos do emit, do dest e do prod', () => {
+        const infNFe: any = {
+            emit: { gContranotaPR: { cIndOpCN: 1 }, gIdentificacaoAdicional: { CPFAdicional: '1' }, CNPJ: '1', CRT: 3 },
+            dest: { gIdentificacaoAdicional: { CNPJAdicional: '1' }, cCIBObra: '1', CNPJ: '1', email: 'a@b.c' },
+            det: [{ prod: { identProd: { cIdentProd: 'AB', tpIdentProd: '99' }, nDPI: '1', cProd: '1', EXTIPI: '01', CFOP: 5102, nRECOPI: '1' } }],
+        };
+
+        ordenarCamposSimplesNacional(infNFe);
+
+        expect(Object.keys(infNFe.emit)).toEqual(['CNPJ', 'CRT', 'gIdentificacaoAdicional', 'gContranotaPR']);
+        expect(Object.keys(infNFe.dest)).toEqual(['CNPJ', 'email', 'cCIBObra', 'gIdentificacaoAdicional']);
+        expect(Object.keys(infNFe.det[0].prod)).toEqual(['cProd', 'EXTIPI', 'nDPI', 'CFOP', 'nRECOPI', 'identProd']);
+        expect(Object.keys(infNFe.det[0].prod.identProd)).toEqual(['tpIdentProd', 'cIdentProd']);
+    });
+
+    it('posiciona dPerda, xDecPag, competApur, gRedBC e indTransicao408 nos grupos do IBS/CBS', () => {
+        const IBSCBS: any = {
+            gEstornoCred: { dPerda: 'x', vCBSEstCred: '1', vIBSEstCred: '2' },
+            gCredPresOper: { xDecPag: 'x', gIBSCredPres: {}, cCredPres: 1, vBCCredPres: '1' },
+            gTransfCred: { vCBS: '1', competApur: '2026-11', vIBS: '1' },
+            gIBSCBS: { gRedBC: { vRedBCCBS: '1', vRedBCIBS: '1' }, gCBS: { pCBS: '1', vCBS: '1', indTransicao408: 1 }, gIBSUF: {}, vBC: '1' },
+        };
+        ordenarCamposSimplesNacional({ det: { imposto: { IBSCBS } } });
+
+        expect(Object.keys(IBSCBS.gEstornoCred)).toEqual(['vIBSEstCred', 'vCBSEstCred', 'dPerda']);
+        expect(Object.keys(IBSCBS.gCredPresOper)).toEqual(['vBCCredPres', 'cCredPres', 'xDecPag', 'gIBSCredPres']);
+        expect(Object.keys(IBSCBS.gTransfCred)).toEqual(['competApur', 'vIBS', 'vCBS']);
+        expect(Object.keys(IBSCBS.gIBSCBS.gRedBC)).toEqual(['vRedBCIBS', 'vRedBCCBS']);
+        expect(Object.keys(IBSCBS.gIBSCBS.gCBS)).toEqual(['pCBS', 'indTransicao408', 'vCBS']);
+    });
+
+    it('coloca DFeReferenciado e gPagAntecipado por último no det, depois do vItem', () => {
+        const det: any = { gPagAntecipado: {}, DFeReferenciado: [{ indRefPerda: 1, chaveAcesso: 'x' }], vItem: 1, prod: {} };
+        ordenarCamposSimplesNacional({ det: [det] });
+
+
+        expect(Object.keys(det).slice(-2)).toEqual(['DFeReferenciado', 'gPagAntecipado']);
+        expect(Object.keys(det.DFeReferenciado[0])).toEqual(['chaveAcesso', 'indRefPerda']);
+    });
+});

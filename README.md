@@ -1,6 +1,6 @@
 # NFeWizard-io 🪄
 
-## 🛠️ Lib atualizada com NT 2025.002 v.1.35 - Reforma Tributária
+## 🛠️ Lib atualizada com NT 2025.002 v.1.60 - Reforma Tributária
 
 ---
 
@@ -292,6 +292,11 @@ console.log(retorno.xMotivo);
 
 ### Novidades recentes (pós 1.0.0)
 
+- **NT 2025.002-RTC v1.60 — Reforma Tributária (NF-e e NFC-e)** (`nfewizard-io`, `@nfewizard/nfce` e `@nfewizard/types`), com os schemas do Pacote de Liberação 010i v1.02:
+  - Novos campos: `emit/dest.gIdentificacaoAdicional`, `emit.gContranotaPR`, `dest.cCIBObra`, `prod.nDPI`, `prod.identProd`, `gRedBC`, `gCBS.indTransicao408`, `gTransfCred.competApur`, `gEstornoCred.dPerda`, `gCredPresOper.xDecPag` e `DFeReferenciado.indRefPerda`.
+  - Novos valores: `ide.tpNFDebito = '09'` e `prod.indBemMovelUsado` 2 e 3. `DFeReferenciado` aceita até 99 ocorrências (várias somente com `tpNFDebito = 07`).
+  - `gPagAntecipado` passa para o item (`det[].gPagAntecipado.gRefNFe[].refNFe`). O grupo antigo em `ide` continua aceito pelo schema, mas está `@deprecated`: a RV BC01-10 o veda a partir de 2027.
+  - A lib coloca os campos novos na posição do leiaute mesmo que cheguem em outra ordem no objeto.
 - **NT 2026.005 v1.00 — Simples Nacional na Reforma Tributária** (`nfewizard-io` e `@nfewizard/nfce`):
   - Novos campos `emit.tpRegimeIBSCBS`, `prod.cAtivSN`, `IBSCBS.gTribSN` e `IBSCBSTot.gTribSN`, validados pelo Pacote de Liberação 010h.
   - A lib coloca esses campos na posição do leiaute mesmo que cheguem em outra ordem no objeto.

@@ -31,7 +31,7 @@ type Objeto = Record<string, any>;
 const DEPOIS_DE_TP_REGIME_IBSCBS = ['ISUFEmit'];
 const DEPOIS_DE_CATIVSN = [
     'DI', 'detExport', 'xPed', 'nItemPed', 'nFCI', 'rastro', 'infProdNFF', 'infProdEmb',
-    'veicProd', 'med', 'arma', 'comb', 'nRECOPI',
+    'veicProd', 'med', 'arma', 'comb', 'nRECOPI', 'identProd',
 ];
 const DEPOIS_DE_GTRIBSN_ITEM = ['gEstornoCred', 'gCredPresOper', 'gCredPresIBSZFM'];
 
@@ -66,6 +66,62 @@ const ordenarFilhos = (obj: unknown, ordem: readonly string[]): void => {
     const conhecidas = ordem.filter(chave => chaves.includes(chave));
     const demais = chaves.filter(chave => !ordem.includes(chave));
     regravarNaOrdem(obj, [...conhecidas, ...demais]);
+};
+
+/** Elementos de `prod` que vêm depois de `nDPI` (I07), na ordem do leiaute. */
+const DEPOIS_DE_NDPI = [
+    'CFOP', 'uCom', 'qCom', 'vUnCom', 'vProd', 'vUnComLiq', 'vProdLiq', 'cEANTrib', 'cBarraTrib', 'uTrib',
+    'qTrib', 'vUnTrib', 'vFrete', 'vSeg', 'vDesc', 'vOutro', 'indTot', 'indBemMovelUsado', 'cAtivSN',
+    ...DEPOIS_DE_CATIVSN,
+];
+const DEPOIS_DE_GREDBC = ['gIBSUF', 'gIBSMun', 'vIBS', 'gCBS', 'gTribRegular', 'gTribCompraGov'];
+const DEPOIS_DE_INDTRANSICAO408 = ['gDif', 'gDevTrib', 'gRed', 'gALCZFMCBS', 'vCBS'];
+
+/**
+ * Coloca na posição do leiaute os campos da NT 2025.002-RTC v1.60 (PL_010i) de uma `infNFe`:
+ * - `emit.gIdentificacaoAdicional` (C23) e `emit.gContranotaPR` (C26): últimos filhos do emit;
+ * - `dest.cCIBObra` (E20) e `dest.gIdentificacaoAdicional` (E21): últimos filhos do dest;
+ * - `det[].prod.nDPI` (I07): depois de EXTIPI e antes de CFOP; `prod.identProd` (LC01): último filho do prod;
+ * - `det[].DFeReferenciado` (com `indRefPerda`, VC04) e `det[].gPagAntecipado` (VD01): últimos filhos do det;
+ * - `gIBSCBS.gRedBC` (UB16a): depois do vBC; `gCBS.indTransicao408` (UB56a): depois do pCBS;
+ * - `competApur` (UB106a) no gTransfCred, `dPerda` (UB118a) no gEstornoCred e `xDecPag` (UB122a) no gCredPresOper.
+ *
+ * Altera o objeto recebido; objetos sem esses campos ficam como estão.
+ */
+export const ordenarCamposRtcV160 = (infNFe: unknown): void => {
+    if (!ehObjeto(infNFe)) return;
+
+    posicionarAntesDe(infNFe.emit, 'gIdentificacaoAdicional', []);
+    posicionarAntesDe(infNFe.emit, 'gContranotaPR', []);
+    posicionarAntesDe(infNFe.dest, 'cCIBObra', []);
+    posicionarAntesDe(infNFe.dest, 'gIdentificacaoAdicional', []);
+
+    const itens: unknown[] = Array.isArray(infNFe.det) ? infNFe.det : [infNFe.det];
+    for (const det of itens) {
+        if (!ehObjeto(det)) continue;
+
+        // identProd primeiro: ele é sucessor do nDPI e do cAtivSN, então precisa estar no fim antes deles serem posicionados
+        posicionarAntesDe(det.prod, 'identProd', []);
+        posicionarAntesDe(det.prod, 'nDPI', DEPOIS_DE_NDPI);
+        ordenarFilhos(ehObjeto(det.prod) ? det.prod.identProd : undefined, ['tpIdentProd', 'cIdentProd', 'indAutomotor']);
+
+        posicionarAntesDe(det, 'DFeReferenciado', []);
+        posicionarAntesDe(det, 'gPagAntecipado', []);
+        const refs: unknown[] = Array.isArray(det.DFeReferenciado) ? det.DFeReferenciado : [det.DFeReferenciado];
+        refs.forEach(ref => ordenarFilhos(ref, ['chaveAcesso', 'nItem', 'indRefPerda']));
+
+        const ibscbs = ehObjeto(det.imposto) ? det.imposto.IBSCBS : undefined;
+        if (!ehObjeto(ibscbs)) continue;
+
+        const g = ibscbs.gIBSCBS;
+        posicionarAntesDe(g, 'gRedBC', DEPOIS_DE_GREDBC);
+        ordenarFilhos(ehObjeto(g) ? g.gRedBC : undefined, ['vRedBCIBS', 'vRedBCCBS']);
+        posicionarAntesDe(ehObjeto(g) ? g.gCBS : undefined, 'indTransicao408', DEPOIS_DE_INDTRANSICAO408);
+
+        ordenarFilhos(ibscbs.gTransfCred, ['competApur', 'vIBS', 'vCBS']);
+        ordenarFilhos(ibscbs.gEstornoCred, ['vIBSEstCred', 'vCBSEstCred', 'dPerda']);
+        ordenarFilhos(ibscbs.gCredPresOper, ['vBCCredPres', 'cCredPres', 'xDecPag', 'gIBSCredPres', 'gCBSCredPres']);
+    }
 };
 
 /**
@@ -105,4 +161,7 @@ export const ordenarCamposSimplesNacional = (infNFe: unknown): void => {
     if (ehObjeto(ibscbsTot)) {
         ordenarFilhos(ibscbsTot.gTribSN, ['vIBSSN', 'vCBSSN']);
     }
+
+
+    ordenarCamposRtcV160(infNFe);
 };
