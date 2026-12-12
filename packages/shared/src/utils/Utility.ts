@@ -34,6 +34,7 @@ import NFeServicosUrl from '../config/NFeServicosUrl.json';
 import CTeServicosUrl from '../config/CTeServicosUrl.json';
 import NFSeServicosUrl from '../config/NFSeServicosUrl.json';
 import DCeServicosUrl from '../config/DCeServicosUrl.json';
+import MDFeServicosUrl from '../config/MDFeServicosUrl.json';
 import soapMethod from '../config/soapMethod.json';
 // import cStatError from '../config/cStatError.json';
 import { getSchema } from '../adapters/SchemaLoader.js';
@@ -220,6 +221,7 @@ class Utility {
         // Detecta se é CTe, DCE ou NFe pelo nome do método
         const isCTe = method.startsWith('CTe');
         const isDCE = method.startsWith('DCE');
+        const isMDFe = method.startsWith('MDFe');
         const servicos = isCTe ? CTeServicosUrl as any : NFeServicosUrl as ServicesUrl;
         let chaveMethod = '';
         let chaveSoap = '';
@@ -236,6 +238,24 @@ class Utility {
                 chaveSoap,
                 chaveMethod,
                 CTeServicosUrl: 'src/core/config/CTeServicosUrl.json'
+            });
+
+            return {
+                method: soapMethodConfig.method,
+                action: soapMethodConfig.action,
+            };
+        }
+
+        if (isMDFe) {
+            const soapMethodConfig = (soapMethod as any)[method];
+            if (!soapMethodConfig) {
+                throw new Error('Método MDFe não encontrado no arquivo de configuração SOAP.');
+            }
+
+            logger.info(`Buscando URL's do webservice MDFe`, {
+                context: 'GerarConsulta',
+                method,
+                MDFeServicosUrl: 'src/config/MDFeServicosUrl.json'
             });
 
             return {
@@ -437,6 +457,20 @@ class Utility {
             return url;
         }
 
+        // MDF-e: todas as UFs são atendidas pelo ambiente nacional da SVRS (MOC 3.00b, item 3.9)
+        if (metodo.startsWith('MDFe')) {
+            const mdfeUrls = MDFeServicosUrl as any;
+            const ambiente = this.environment.config.nfe.ambiente === 1 ? 'P' : 'H';
+            const chave = `MDFe_AN_${ambiente}`;
+            const metodoComVersao = `${metodo}_${versao}`;
+
+            const url = mdfeUrls[chave] && mdfeUrls[chave][metodoComVersao];
+            if (!url) {
+                throw new Error(`Não foi possível recuperar a url para o webservice MDFe: ${metodoComVersao} no ambiente ${ambiente} (chave: ${chave})`);
+            }
+            return url;
+        }
+
         // Detecta se é CTe
         const isCTe = metodo.startsWith('CTe');
 
@@ -618,7 +652,7 @@ class Utility {
         // Códigos de status de sucesso/processamento válidos
         const codigosValidos = [
             100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112,
-            120, 124, 128, 135, 136, 137, 138, 139, 140, 142, 150, 151
+            120, 124, 128, 132, 134, 135, 136, 137, 138, 139, 140, 142, 150, 151
         ];
 
         // Busca o cStat no retorno

@@ -23,6 +23,7 @@ on:
           - nfse
           - cte
           - dce
+          - mdfe
           - nfewizard-io
         default: nfse
       packages_all:
@@ -106,7 +107,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          ORDER=(types shared danfe nfce nfse cte dce nfewizard-io)
+          ORDER=(types shared danfe nfce nfse cte dce mdfe nfewizard-io)
 
           trim() {
             local s="$1"
@@ -161,7 +162,7 @@ jobs:
               danfe)
                 WANT_BUILD[types]=1
                 ;;
-              nfce|nfse|cte|dce)
+              nfce|nfse|cte|dce|mdfe)
                 WANT_BUILD[types]=1
                 WANT_BUILD[shared]=1
                 ;;

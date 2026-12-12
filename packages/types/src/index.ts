@@ -32,3 +32,6 @@ export * from './cte/index.js';
 
 // Export DCe types
 export * from './dce/index.js';
+
+// Export MDFe types
+export * from './mdfe/index.js';

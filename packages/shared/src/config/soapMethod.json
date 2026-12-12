@@ -98,5 +98,29 @@
     "NFSe_ParametrosMunicipais": {
         "method": "http://www.sped.fazenda.gov.br/nfse/wsdl/NFSeParametros",
         "action": "http://www.sped.fazenda.gov.br/nfse/wsdl/NFSeParametros/consultar"
+    },
+    "MDFeAutorizacao": {
+        "method": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeRecepcaoSinc",
+        "action": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeRecepcaoSinc/mdfeRecepcao"
+    },
+    "MDFeStatusServico": {
+        "method": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeStatusServico",
+        "action": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeStatusServico/mdfeStatusServicoMDF"
+    },
+    "MDFeConsultaProtocolo": {
+        "method": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeConsulta",
+        "action": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeConsulta/mdfeConsultaMDF"
+    },
+    "MDFeConsultaNaoEncerrados": {
+        "method": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeConsNaoEnc",
+        "action": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeConsNaoEnc/mdfeConsNaoEnc"
+    },
+    "MDFeRecepcaoEvento": {
+        "method": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeRecepcaoEvento",
+        "action": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeRecepcaoEvento/mdfeRecepcaoEvento"
+    },
+    "MDFeDistribuicaoDFe": {
+        "method": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeDistribuicaoDFe",
+        "action": "http://www.portalfiscal.inf.br/mdfe/wsdl/MDFeDistribuicaoDFe/mdfeDistDFeInteresse"
     }
 }

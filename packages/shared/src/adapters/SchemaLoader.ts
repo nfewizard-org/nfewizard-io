@@ -59,6 +59,27 @@ export const getSchema = (metodo: string) => {
     DCECancelamento: `${pathSchemas}/dce/evento/eventoDCe_v1.00.xsd`,
     DCEDistribuicao: `${pathSchemas}/dce/distribuicao/distDCe_v1.00.xsd`,
     DCEDistribuicaoAut: `${pathSchemas}/dce/distribuicao/distDCeAut_v1.00.xsd`,
+    // MDFe - Manifesto Eletrônico de Documentos Fiscais (PL_MDFe 3.00b)
+    // `MDFeAutorizacao` (serviço) não tem schema: o corpo trafega em GZip/Base64. O XML é validado antes da compactação com `MDFeAutorizacaoXml`.
+    MDFeAutorizacaoXml: `${pathSchemas}/mdfe/mdfe_v3.00.xsd`,
+    MDFeStatusServico: `${pathSchemas}/mdfe/consStatServMDFe_v3.00.xsd`,
+    MDFeConsultaProtocolo: `${pathSchemas}/mdfe/consSitMDFe_v3.00.xsd`,
+    MDFeConsultaNaoEncerrados: `${pathSchemas}/mdfe/consMDFeNaoEnc_v3.00.xsd`,
+    MDFeRecepcaoEvento: `${pathSchemas}/mdfe/eventoMDFe_v3.00.xsd`,
+    MDFeDistribuicaoDFe: `${pathSchemas}/mdfe/distribuicao/distDFeInt_v1.00.xsd`,
+    // Schemas dos modais (o `infModal` do MDF-e usa xs:any e só é validado à parte)
+    MDFeModalRodoviario: `${pathSchemas}/mdfe/mdfeModalRodoviario_v3.00.xsd`,
+    MDFeModalAereo: `${pathSchemas}/mdfe/mdfeModalAereo_v3.00.xsd`,
+    MDFeModalAquaviario: `${pathSchemas}/mdfe/mdfeModalAquaviario_v3.00.xsd`,
+    MDFeModalFerroviario: `${pathSchemas}/mdfe/mdfeModalFerroviario_v3.00.xsd`,
+    // Parte específica dos eventos (`detEvento` usa xs:any e só é validado à parte), por tpEvento
+    MDFeEvento_110111: `${pathSchemas}/mdfe/evCancMDFe_v3.00.xsd`,
+    MDFeEvento_110112: `${pathSchemas}/mdfe/evEncMDFe_v3.00.xsd`,
+    MDFeEvento_110114: `${pathSchemas}/mdfe/evIncCondutorMDFe_v3.00.xsd`,
+    MDFeEvento_110115: `${pathSchemas}/mdfe/evInclusaoDFeMDFe_v3.00.xsd`,
+    MDFeEvento_110116: `${pathSchemas}/mdfe/evPagtoOperMDFe_v3.00.xsd`,
+    MDFeEvento_110117: `${pathSchemas}/mdfe/evConfirmaServMDFe_v3.00.xsd`,
+    MDFeEvento_110118: `${pathSchemas}/mdfe/evAlteracaoPagtoServMDFe_v3.00.xsd`,
   }
 
   try {

@@ -123,6 +123,24 @@ export class XmlParser {
     getAutorizacaoBodyCTeSimp(jsonData: any): any {
         return this.findInObj(jsonData, 'retCTeSimp');
     }
+    getStatusServicoBodyMDFe(jsonData: any): any {
+        return this.findInObj(jsonData, 'retConsStatServMDFe');
+    }
+    getConsultaProtocoloBodyMDFe(jsonData: any): any {
+        return this.findInObj(jsonData, 'retConsSitMDFe');
+    }
+    getConsultaNaoEncerradosBodyMDFe(jsonData: any): any {
+        return this.findInObj(jsonData, 'retConsMDFeNaoEnc');
+    }
+    getRecepcaoEventoBodyMDFe(jsonData: any): any {
+        return this.findInObj(jsonData, 'retEventoMDFe');
+    }
+    getAutorizacaoBodyMDFe(jsonData: any): any {
+        return this.findInObj(jsonData, 'retMDFe');
+    }
+    getDistribuicaoDFeMDFe(jsonData: any): any {
+        return this.findInObj(jsonData, 'mdfeDistDFeInteresseResult');
+    }
 
     convertXmlToJson(xml: string, metodo: string, nsu?: string): GenericObject {
         logger.info(`Convertendo XML para JSON [${metodo}]`, {
@@ -220,6 +238,30 @@ export class XmlParser {
                 break;
             case 'CTeSimplificadoAutorizacao':
                 jsonBody = this.getAutorizacaoBodyCTeSimp(jsonData)
+                break;
+            case 'MDFeStatusServico':
+                jsonBody = this.getStatusServicoBodyMDFe(jsonData)
+                break;
+            case 'MDFeConsultaProtocolo':
+                jsonBody = this.getConsultaProtocoloBodyMDFe(jsonData)
+                break;
+            case 'MDFeConsultaNaoEncerrados':
+                jsonBody = this.getConsultaNaoEncerradosBodyMDFe(jsonData)
+                break;
+            case 'MDFeRecepcaoEvento':
+                jsonBody = this.getRecepcaoEventoBodyMDFe(jsonData)
+                break;
+            case 'MDFeAutorizacao':
+                jsonBody = this.getAutorizacaoBodyMDFe(jsonData)
+                break;
+            case 'MDFeDistribuicaoDFe':
+                jsonBody = this.getDistribuicaoDFeMDFe(jsonData)
+                break;
+            case 'MDFeDistribuicaoDFe_proc':
+                jsonBody = jsonData
+                break;
+            case 'MDFeDistribuicaoDFe_event':
+                jsonBody = jsonData
                 break;
             default:
                 throw new Error('Formato de XML desconhecido');
@@ -387,6 +429,38 @@ export class XmlParser {
 
         const data: GenericObject = { CTe };
         if (protCTe) data.protCTe = protCTe;
+
+        return { data, chave };
+    }
+
+    /**
+     * Converte um `mdfeProc` (XML autorizado) ou um `MDFe` solo para JSON, com atributos
+     * (`Id`, `versao`, `versaoModal`) elevados a propriedades. O grupo `infModal` mantém os
+     * elementos do modal (`rodo`, `aereo`, `aquav`, `ferrov`) como objetos.
+     */
+    convertXmlMdfeProcToJson(xml: string): { data: GenericObject; chave: string } {
+        logger.info('Convertendo mdfeProc para JSON', {
+            context: 'XmlParser',
+            method: 'convertXmlMdfeProcToJson',
+        });
+
+        const jsonData = this.parseNfeLikeXml(xml);
+
+        const mdfeProc = this.findInObj(jsonData, 'mdfeProc');
+        const MDFe = mdfeProc ? this.findInObj(mdfeProc, 'MDFe') : this.findInObj(jsonData, 'MDFe');
+        if (!MDFe) {
+            throw new Error('XML inválido: não foi possível localizar `MDFe` ou `mdfeProc`.');
+        }
+
+        const protMDFe = mdfeProc ? this.findInObj(mdfeProc, 'protMDFe') : this.findInObj(jsonData, 'protMDFe');
+
+        const chFromProt = protMDFe?.infProt?.chMDFe;
+        const idAttr: string = MDFe?.infMDFe?.Id ?? '';
+        const chFromId = typeof idAttr === 'string' ? idAttr.replace(/^MDFe/, '') : '';
+        const chave = chFromProt || chFromId || '';
+
+        const data: GenericObject = { MDFe };
+        if (protMDFe) data.protMDFe = protMDFe;
 
         return { data, chave };
     }

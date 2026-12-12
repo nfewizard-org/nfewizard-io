@@ -61,3 +61,12 @@ export interface CTERecepcaoEventoServiceImpl { Exec(...args: any[]): Promise<an
 export interface CTEAutorizacaoOSServiceImpl { Exec(...args: any[]): Promise<any>; }
 export interface GTVeAutorizacaoServiceImpl { Exec(...args: any[]): Promise<any>; }
 export interface CTESimplificadoAutorizacaoServiceImpl { Exec(...args: any[]): Promise<any>; }
+export interface MDFEDistribuicaoDFeServiceImpl { Exec(...args: any[]): Promise<any>; }
+export interface MDFEStatusServicoServiceImpl { Exec(...args: any[]): Promise<any>; }
+export interface MDFEConsultaProtocoloServiceImpl { Exec(...args: any[]): Promise<any>; }
+export interface MDFEConsultaNaoEncerradosServiceImpl { Exec(...args: any[]): Promise<any>; }
+export interface MDFEAutorizacaoServiceImpl {
+    Exec(...args: any[]): Promise<any>;
+    ExecTransmitirContingencia?(...args: any[]): Promise<any>;
+}
+export interface MDFERecepcaoEventoServiceImpl { Exec(...args: any[]): Promise<any>; }

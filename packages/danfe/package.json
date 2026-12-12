@@ -1,7 +1,7 @@
 {
   "name": "@nfewizard/danfe",
   "version": "1.1.0",
-  "description": "Geração de DANFE/DACTE em PDF para NFe, NFCe e CTe",
+  "description": "Geração de DANFE/DACTE/DAMDFE em PDF para NFe, NFCe, CTe e MDF-e",
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "types": "./dist/src/index.d.ts",
@@ -25,7 +25,9 @@
     "pdf",
     "nfe",
     "nfce",
-    "cte"
+    "cte",
+    "damdfe",
+    "mdfe"
   ],
   "author": "maurelima",
   "license": "GPL-3.0",

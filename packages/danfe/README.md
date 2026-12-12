@@ -50,11 +50,17 @@ Inclua também informações detalhadas sobre o erro:
     - Documentos originários (NF-e, NF em papel e outros) com múltiplas páginas
     - Quadro específico por modal (rodoviário, aéreo, aquaviário, ferroviário, dutoviário e multimodal)
 
+- **DAMDFE para MDF-e**: Documento Auxiliar do Manifesto Eletrônico de Documentos Fiscais (retrato, A4) com:
+    - Código de barras CODE-128 e QR Code da consulta pública
+    - Protocolo de autorização, aviso de homologação e mensagem de contingência
+    - Quadro do modal (rodoviário, aéreo, aquaviário e ferroviário), seguro, lacres e observações
+    - Documentos vinculados (CT-e, NF-e e MDF-e) por município de descarga, com múltiplas páginas
+
 ## Características
 
-- ✅ **Suporta NFe, NFCe, NFSe e CTe**
-- ✅ **QR Code** para NFCe e CTe
-- ✅ **Código de barras** para NFe e CTe
+- ✅ **Suporta NFe, NFCe, NFSe, CTe e MDF-e**
+- ✅ **QR Code** para NFCe, CTe e MDF-e
+- ✅ **Código de barras** para NFe, CTe e MDF-e
 - ✅ **Download via webservice** para NFSe
 - ✅ **TypeScript** - Tipos completos incluídos
 - ✅ **Alta qualidade** - PDFs profissionais e bem formatados
@@ -131,6 +137,32 @@ import { CTE_GerarDacte } from '@nfewizard/danfe';
 await CTE_GerarDacte({
     data: fs.readFileSync('./cte.xml', 'utf8'),
     outputPath: './dacte.pdf'
+});
+```
+
+### DAMDFE para MDF-e
+
+```typescript
+import { MDFE_GerarDamdfe } from '@nfewizard/danfe';
+
+// Retorno de MDFE_Autorizacao (@nfewizard/mdfe): item de `xmls`
+const { MDFe, protMDFe } = retorno.xmls[0];
+
+await MDFE_GerarDamdfe({
+    data: { MDFe, protMDFe },
+    chave: protMDFe.infProt.chMDFe,
+    outputPath: './damdfe.pdf',
+    logo: './logo.png' // opcional
+});
+```
+
+Também é possível informar o XML autorizado (`mdfeProc`) no campo `xml`. A `chave` é opcional,
+pois é lida de `protMDFe.infProt.chMDFe` ou de `infMDFe.Id`:
+
+```typescript
+await MDFE_GerarDamdfe({
+    xml: fs.readFileSync('./mdfe-proc.xml', 'utf8'),
+    outputPath: './damdfe.pdf'
 });
 ```
 

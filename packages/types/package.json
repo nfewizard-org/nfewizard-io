@@ -29,6 +29,10 @@
       "types": "./dist/src/dce/index.d.ts",
       "default": "./dist/src/dce/index.js"
     },
+    "./mdfe": {
+      "types": "./dist/src/mdfe/index.d.ts",
+      "default": "./dist/src/mdfe/index.js"
+    },
     "./shared": {
       "types": "./dist/src/shared/index.d.ts",
       "default": "./dist/src/shared/index.js"
@@ -50,6 +54,9 @@
       ],
       "dce": [
         "./dist/src/dce/index.d.ts"
+      ],
+      "mdfe": [
+        "./dist/src/mdfe/index.d.ts"
       ],
       "shared": [
         "./dist/src/shared/index.d.ts"

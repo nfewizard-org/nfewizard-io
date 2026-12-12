@@ -13,9 +13,10 @@ A partir da versão 1.0.0, o **NFeWizard-io foi modularizado** em pacotes indepe
 | `nfewizard-io` | ✅ Operações NFe (pacote principal) | 511.2 KB |
 | `@nfewizard/nfce` | 🆕 Operações NFCe + Cancelamento | 997.7 KB |
 | `@nfewizard/nfse` | 🆕 Operações NFSe | 578.0 KB |
-| `@nfewizard/danfe` | 🆕 Geração de DANFE (NFe, NFSe e NFCe) | 2.31 MB |
+| `@nfewizard/danfe` | 🆕 Geração de DANFE (NFe, NFSe e NFCe), DACTE e DAMDFE | 2.31 MB |
 | `@nfewizard/cte` | 🆕 CTe completo: autorização, eventos, contingência e distribuição | 801.9 KB |
 | `@nfewizard/dce` | 🧪 Operações DCe (beta) | em validação |
+| `@nfewizard/mdfe` | 🆕 MDF-e completo: autorização, eventos, encerramento, consultas e distribuição DFe | — |
 | `@nfewizard/types` | 📦 Tipos TypeScript | 542.4 KB |
 | `@nfewizard/shared` | 📦 Utilitários compartilhados | 4.03 MB |
 
@@ -26,6 +27,7 @@ A partir da versão 1.0.0, o **NFeWizard-io foi modularizado** em pacotes indepe
 - ⚠️ **DANFE**: Removido do pacote principal, use `@nfewizard/danfe` com funções `NFE_GerarDanfe()` e `NFCE_GerarDanfe()`
 - ⚠️ **CTe**: Movido para `@nfewizard/cte` (use `new CTEWizard()`)
 - 🧪 **DCe**: Novo pacote experimental `@nfewizard/dce` com `DCEWizard`, `DCE_Autorizacao` e `DCE_AutorizacaoZip`
+- 🆕 **MDF-e**: Novo pacote `@nfewizard/mdfe` (use `new MDFEWizard()`) com DAMDFE em `@nfewizard/danfe` (`MDFE_GerarDamdfe()`)
 - ✅ **NFe**: Permanece 100% compatível no pacote `nfewizard-io`
 - 🎁 **Novo**: Cancelamento de NFCe disponível em `@nfewizard/nfce`
 - 📉 **Benefício**: Redução de até 77% no bundle 
@@ -266,13 +268,14 @@ console.log(retorno.xMotivo);
 
 - **Documentação completa**: [NFeWizard-io - Docs](https://nfewizard-org.github.io/)
 - **Guia de Migração Completo**: [BREAKING_CHANGES.md](BREAKING_CHANGES.md)
-- **Exemplos de Uso**: Consulte a pasta [examples/](examples/) com exemplos práticos para NFe, NFCe, NFSe, CTe e DCe
+- **Exemplos de Uso**: Consulte a pasta [examples/](examples/) com exemplos práticos para NFe, NFCe, NFSe, CTe, MDF-e e DCe
   - [Guia de Build](examples/BUILD.md)
   - [Instalação Local para Testes](examples/INSTALACAO_LOCAL.md)
   - [Exemplos de NFe](examples/NFe/)
   - [Exemplos de NFCe](examples/NFCe/)
   - [Exemplos de NFSe](examples/NFSe/)
   - [Documentação CTe](DOCS_CTE.md)
+  - [Documentação MDF-e](DOCS_MDFE.md)
   
 
 ## Última Release (1.0.0)

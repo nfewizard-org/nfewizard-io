@@ -1,0 +1,22 @@
+{
+  "MDFe_AN_P": {
+    "MDFeAutorizacao_3.00": "https://mdfe.svrs.rs.gov.br/ws/MDFeRecepcaoSinc/MDFeRecepcaoSinc.asmx",
+    "MDFeStatusServico_3.00": "https://mdfe.svrs.rs.gov.br/ws/MDFeStatusServico/MDFeStatusServico.asmx",
+    "MDFeConsultaProtocolo_3.00": "https://mdfe.svrs.rs.gov.br/ws/MDFeConsulta/MDFeConsulta.asmx",
+    "MDFeConsultaNaoEncerrados_3.00": "https://mdfe.svrs.rs.gov.br/ws/MDFeConsNaoEnc/MDFeConsNaoEnc.asmx",
+    "MDFeRecepcaoEvento_3.00": "https://mdfe.svrs.rs.gov.br/ws/MDFeRecepcaoEvento/MDFeRecepcaoEvento.asmx",
+    "MDFeDistribuicaoDFe_1.00": "https://mdfe.svrs.rs.gov.br/ws/MDFeDistribuicaoDFe/MDFeDistribuicaoDFe.asmx",
+    "MDFeQrCode_3.00": "https://dfe-portal.svrs.rs.gov.br/mdfe/qrCode",
+    "MDFeConsultaPublica_3.00": "https://dfe-portal.svrs.rs.gov.br/mdfe/consulta"
+  },
+  "MDFe_AN_H": {
+    "MDFeAutorizacao_3.00": "https://mdfe-homologacao.svrs.rs.gov.br/ws/MDFeRecepcaoSinc/MDFeRecepcaoSinc.asmx",
+    "MDFeStatusServico_3.00": "https://mdfe-homologacao.svrs.rs.gov.br/ws/MDFeStatusServico/MDFeStatusServico.asmx",
+    "MDFeConsultaProtocolo_3.00": "https://mdfe-homologacao.svrs.rs.gov.br/ws/MDFeConsulta/MDFeConsulta.asmx",
+    "MDFeConsultaNaoEncerrados_3.00": "https://mdfe-homologacao.svrs.rs.gov.br/ws/MDFeConsNaoEnc/MDFeConsNaoEnc.asmx",
+    "MDFeRecepcaoEvento_3.00": "https://mdfe-homologacao.svrs.rs.gov.br/ws/MDFeRecepcaoEvento/MDFeRecepcaoEvento.asmx",
+    "MDFeDistribuicaoDFe_1.00": "https://mdfe-homologacao.svrs.rs.gov.br/ws/MDFeDistribuicaoDFe/MDFeDistribuicaoDFe.asmx",
+    "MDFeQrCode_3.00": "https://dfe-portal.svrs.rs.gov.br/mdfe/qrCode",
+    "MDFeConsultaPublica_3.00": "https://dfe-portal.svrs.rs.gov.br/mdfe/consulta"
+  }
+}

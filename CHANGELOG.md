@@ -1,5 +1,25 @@
 # Changelog
 
+## [2026-12-11]
+
+### Feat
+
+- **`@nfewizard/mdfe` — novo pacote de MDF-e (modelo 58, MOC 3.00b)**
+  - Facade `MDFEWizard` com autorização síncrona (GZip + Base64) para os modais rodoviário, aéreo, aquaviário e ferroviário, validando o MDF-e e o `infModal` contra os XSD oficiais (`PL_MDFe_300b_NT012025_1.05`).
+  - Chave de acesso com módulo 11 (inclusive CNPJ alfanumérico), QR Code e contingência off-line (`tpEmis=2`, QR Code com `sign`, prazo de 168 h) via `MDFE_GerarXml` e `MDFE_TransmitirContingencia`.
+  - Consultas de status do serviço, situação por chave e MDF-e não encerrados.
+  - Eventos: cancelamento (110111), encerramento (110112), inclusão de condutor (110114), inclusão de DF-e (110115), pagamento da operação (110116), confirmação do serviço (110117) e alteração do pagamento (110118).
+  - Distribuição DFe por último NSU e por NSU, com descompactação dos `docZip`.
+  - Documentação em `DOCS_MDFE.md` e exemplo executável em `examples/MDFe`.
+  - Todos os serviços usam a SVRS (Ambiente Nacional). ⚠️ As `action` SOAP e o envelope da distribuição foram inferidos do MOC (os WSDL exigem certificado de cliente): valide em homologação antes de usar em produção.
+
+- **`@nfewizard/danfe` — DAMDFE**
+  - Adiciona `MDFE_GerarDamdfe` e `MDFeGerarDamdfe`, a partir do JSON da lib ou do XML `mdfeProc`: código de barras, QR Code, protocolo, aviso de homologação, mensagem de contingência, quadro por modal, seguro, lacres, observações e documentos vinculados por município com paginação.
+
+- **`@nfewizard/shared` / `@nfewizard/types` — suporte a MDF-e**
+  - `shared`: URLs da SVRS, métodos SOAP, schemas (MDF-e, modais, eventos e distribuição) e `convertXmlMdfeProcToJson`; `verificaRejeicao` passa a aceitar os cStat 132 e 134 do MDF-e.
+  - `types`: tipos gerados dos XSD oficiais em `@nfewizard/types/mdfe`.
+
 ## [2026-08-23]
 
 ### Feat
