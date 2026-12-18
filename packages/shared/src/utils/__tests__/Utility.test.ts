@@ -140,3 +140,20 @@ describe('Utility - URLs de MDF-e (SVRS, Ambiente Nacional)', () => {
         expect(() => u.getWebServiceUrl('MDFeInexistente', false, '3.00', 'MDFe')).toThrow('url para o webservice MDFe');
     });
 });
+
+function utilityNFSe(ambiente: number, versao?: string) {
+    return new Utility({ config: { dfe: {}, nfe: { ambiente }, nfse: { ambiente, versao } } } as any);
+}
+
+describe('Utility - URLs de NFS-e (leiaute 1.02)', () => {
+    it('usa a base /v2 na produção com o leiaute 1.02 (padrão) e /SefinNacional no 1.01', () => {
+        expect(utilityNFSe(1).getWebServiceUrlNFSe('NFSe_Autorizacao')).toBe('https://sefin.nfse.gov.br/v2/nfse');
+        expect(utilityNFSe(1, '1.02').getWebServiceUrlNFSe('NFSe_ConsultaDPS')).toBe('https://sefin.nfse.gov.br/v2/dps');
+        expect(utilityNFSe(1, '1.01').getWebServiceUrlNFSe('NFSe_Autorizacao')).toBe('https://sefin.nfse.gov.br/SefinNacional/nfse');
+    });
+
+    it('mantém a produção restrita e o ADN como estão', () => {
+        expect(utilityNFSe(2).getWebServiceUrlNFSe('NFSe_Eventos')).toBe('https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse');
+        expect(utilityNFSe(1).getWebServiceUrlNFSe('NFSe_Distribuicao')).toBe('https://adn.nfse.gov.br/contribuintes/DFe');
+    });
+});

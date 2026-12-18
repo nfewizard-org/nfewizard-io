@@ -425,6 +425,13 @@ class Utility {
         if (!url) {
             throw new Error(`Não foi possível recuperar a url para o webservice NFSe: ${metodo} no ambiente ${ambiente}`);
         }
+
+        // Na produção o leiaute 1.02 tem base própria (/v2) desde 08/12/2026; a /SefinNacional segue no 1.01.
+        // A produção restrita tem uma base só (/SefinNacional), já no 1.02.
+        if (ambiente === 'P' && (config as any).nfse?.versao !== '1.01') {
+            return url.replace('/SefinNacional/', '/v2/');
+        }
+
         return url;
     }
 

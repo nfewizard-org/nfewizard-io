@@ -279,6 +279,15 @@ abstract class BaseNFSe {
     }
 
     /**
+     * Versão do leiaute da DPS e do pedRegEvento (atributo versao), lida de `nfse.versao`.
+     * Só '1.01' explícito mantém o leiaute antigo; o padrão é '1.02' (NT SE/CGNFS-e 009).
+     */
+    protected getVersaoLeiaute(): '1.01' | '1.02' {
+        const config = this.environment.getConfig() as any;
+        return config?.nfse?.versao === '1.01' ? '1.01' : '1.02';
+    }
+
+    /**
      * Método para obter a URL base do webservice
      */
     protected getWebServiceUrl(): string {

@@ -80,7 +80,7 @@ const buildRequest = (): NFSe => ({
   },
 });
 
-const buildEnvironment = () => ({
+const buildEnvironment = (versao?: string) => ({
   getConfig: () => ({
     dfe: {
       armazenarXMLConsulta: true,
@@ -95,13 +95,14 @@ const buildEnvironment = () => ({
     },
     nfse: {
       ambiente: 2,
+      versao,
     },
   }),
   getHttpAgent: () => ({})
 });
 
-const buildService = (axiosPost: jest.Mock) => {
-  const environment = buildEnvironment() as any;
+const buildService = (axiosPost: jest.Mock, versao?: string) => {
+  const environment = buildEnvironment(versao) as any;
   const utility = {
     getWebServiceUrlNFSe: jest.fn().mockReturnValue('https://nfse.test/webservice'),
     salvaJSON: jest.fn(),
@@ -241,9 +242,11 @@ describe('NFSeAutorizacaoService', () => {
       'nDPS',
       'dCompet',
       'tpEmit',
+      'finNFSe',
       'cLocEmi',
       'prest',
       'toma',
+      'indDest',
       'serv',
       'valores',
       '$',
@@ -252,9 +255,9 @@ describe('NFSeAutorizacaoService', () => {
     expect(Object.keys(xmlObject.infDPS.serv.cServ)).toEqual([
       'cTribNac',
       'cTribMun',
-      'xDescServ',
       'cNBS',
       'cIntContrib',
+      'xDescServ',
     ]);
   });
 
@@ -293,25 +296,56 @@ describe('NFSeAutorizacaoService', () => {
     });
 
     const xmlObject = getXmlObject();
-    const gIBSCBS = xmlObject.infDPS.IBSCBS.valores.trib.gIBSCBS;
+    const trib = xmlObject.infDPS.IBSCBS.valores.trib;
+    const gIBSCBS = trib.gIBSCBS;
 
-    expect(Object.keys(xmlObject.infDPS.IBSCBS)).toEqual(['finNFSe', 'cIndOp', 'indDest', 'valores']);
-    expect(Object.keys(gIBSCBS)).toEqual(['CST', 'cClassTrib', 'gTribRegular']);
-    expect(gIBSCBS.CST).toBe('000');
-    expect(gIBSCBS.cClassTrib).toBe('000001');
+    // Leiaute 1.02: finNFSe/indDest no infDPS e CST/cClassTrib em trib (fora de gIBSCBS)
+    expect(Object.keys(xmlObject.infDPS.IBSCBS)).toEqual(['cIndOp', 'valores']);
+    expect(xmlObject.infDPS.finNFSe).toBe(0);
+    expect(xmlObject.infDPS.indDest).toBe(0);
+    expect(Object.keys(trib)).toEqual(['CST', 'cClassTrib', 'gIBSCBS']);
+    expect(trib.CST).toBe('000');
+    expect(trib.cClassTrib).toBe('000001');
+    expect(Object.keys(gIBSCBS)).toEqual(['gTribRegular']);
     expect(Object.keys(gIBSCBS.gTribRegular)).toEqual(['CSTReg', 'cClassTribReg']);
     expect(gIBSCBS.gTribRegular.CSTReg).toBe('200');
     expect(gIBSCBS.gTribRegular.cClassTribReg).toBe('200002');
   });
 
-  it('normaliza gReeRepRes do IBSCBS e rejeita documento sem identificacao', async () => {
+  it('mantém o IBSCBS do leiaute 1.01 quando nfse.versao = 1.01', async () => {
+    const axiosPost = jest.fn().mockResolvedValue({ data: { chaveAcesso: 'CHAVE-TESTE' } });
+    const { service, getXmlObject } = buildService(axiosPost, '1.01');
+    const baseInfDps = buildRequest().DPS as any;
+
+    await service.Exec({
+      DPS: {
+        infDps: {
+          ...baseInfDps.infDps,
+          IBSCBS: {
+            cIndOp: '000001',
+            valores: { trib: { gIBSCBS: { cClassTrib: '000001' } } },
+          },
+        },
+      },
+    });
+
+    const xmlObject = getXmlObject();
+
+    expect(xmlObject.$.versao).toBe('1.01');
+    expect(xmlObject.infDPS.finNFSe).toBeUndefined();
+    expect(Object.keys(xmlObject.infDPS.IBSCBS)).toEqual(['finNFSe', 'cIndOp', 'indDest', 'valores']);
+    expect(Object.keys(xmlObject.infDPS.IBSCBS.valores.trib.gIBSCBS)).toEqual(['CST', 'cClassTrib']);
+    expect(Object.keys(xmlObject.infDPS.serv.cServ)).toEqual(['cTribNac', 'xDescServ', 'cNBS']);
+  });
+
+  it('normaliza gReeRepRes do IBSCBS (leiaute 1.01) e rejeita documento sem identificacao', async () => {
     const axiosPost = jest.fn().mockResolvedValue({
       data: {
         chaveAcesso: 'CHAVE-TESTE',
       },
     });
 
-    const { service, getXmlObject } = buildService(axiosPost);
+    const { service, getXmlObject } = buildService(axiosPost, '1.01');
     const baseRequest = buildRequest();
     const baseInfDps = baseRequest.DPS as any;
 
@@ -358,7 +392,7 @@ describe('NFSeAutorizacaoService', () => {
 
     expect(Object.keys(documento)).toEqual(['docOutro', 'dtEmiDoc', 'dtCompDoc', 'tpReeRepRes', 'vlrReeRepRes']);
 
-    const { service: serviceInvalido } = buildService(axiosPost);
+    const { service: serviceInvalido } = buildService(axiosPost, '1.01');
 
     await expect(
       serviceInvalido.Exec({

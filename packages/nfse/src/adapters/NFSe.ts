@@ -68,13 +68,24 @@ export default class NFSe {
     // chave "nfe" (comum a esses pacotes), enquanto o NFSeConfig expõe "nfse".
     // Mapeamos nfse -> nfe aqui para que o shared (que lê config.nfe.ambiente)
     // funcione sem exigir que o consumidor informe as duas chaves.
+    // nfse.versao é a versão do leiaute (DPS/pedRegEvento). Só '1.01' explícito mantém o leiaute
+    // antigo; qualquer outro valor (ex.: a versão do aplicativo, como documentado antes) vira '1.02'.
+    if (config.nfse.versao !== undefined && config.nfse.versao !== '1.01' && config.nfse.versao !== '1.02') {
+      logger.warn(`nfse.versao "${config.nfse.versao}" não é uma versão de leiaute NFS-e ('1.01' ou '1.02'); usando '1.02'.`, { context: 'NFSe' });
+    }
+    const versao = config.nfse.versao === '1.01' ? '1.01' : '1.02';
+
     const environmentConfig: NFeWizardProps = {
       ...(config as unknown as NFeWizardProps),
+      nfse: {
+        ...config.nfse,
+        versao,
+      },
       nfe: {
         ambiente: config.nfse.ambiente,
-        versaoDF: config.nfse.versao ?? '',
+        versaoDF: versao,
       },
-    };
+    } as NFeWizardProps;
     const environment = new Environment(environmentConfig);
     this.environment = environment;
 
