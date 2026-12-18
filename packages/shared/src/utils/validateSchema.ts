@@ -15,6 +15,7 @@
  * along with NFeWizard-io. If not, see <https://www.gnu.org/licenses/>.
  */
 
+import fs from 'fs';
 import libxmljs from 'libxmljs2';
 import xsdAssembler from 'xsd-assembler';
 import xsdValidator from 'xsd-schema-validator';
@@ -268,9 +269,18 @@ function makeResult(
     };
 }
 
+/**
+ * NFS-e: escolhe o XSD pela versão do leiaute declarada no próprio XML
+ * (atributo versao da raiz). Sem versão reconhecida, usa o leiaute 1.02.
+ */
+function versaoNFSe(xml: string, metodo: SchemaValidateMethod): string | undefined {
+    if (!metodo.startsWith('NFSe_')) return undefined;
+    return xml.match(/\bversao="(1\.01|1\.02)"/)?.[1] ?? '1.02';
+}
+
 function runJsBased(xml: string, metodo: SchemaValidateMethod): Promise<SchemaValidationResult> {
     return new Promise(async (resolve, reject) => {
-        const { basePath, schemaPath } = getSchema(metodo);
+        const { basePath, schemaPath } = getSchema(metodo, versaoNFSe(xml, metodo));
         if (!schemaPath) {
             reject(makeResult(false, metodo, '', [internalIssue(
                 `Schema XSD não encontrado para o método '${metodo}'. Verifique se o nome do método está correto.`,
@@ -279,9 +289,12 @@ function runJsBased(xml: string, metodo: SchemaValidateMethod): Promise<SchemaVa
         }
 
         try {
-            const completeXSD = await xsdAssembler.assemble(schemaPath);
             const xmlDoc = libxmljs.parseXml(xml);
-            const xsdDoc = libxmljs.parseXml(completeXSD, { baseUrl: `${basePath}/` });
+            // NFS-e: o XSD montado pelo xsd-assembler não compila no pedRegEvento ("Invalid XSD schema");
+            // o libxml resolve os includes/imports sozinho a partir do caminho do arquivo.
+            const xsdDoc = metodo.startsWith('NFSe_')
+                ? libxmljs.parseXml(fs.readFileSync(schemaPath, 'utf8').replace(/^\uFEFF/, ''), { baseUrl: schemaPath })
+                : libxmljs.parseXml(await xsdAssembler.assemble(schemaPath), { baseUrl: `${basePath}/` });
 
             const isValid = xmlDoc.validate(xsdDoc);
             if (isValid) {
@@ -301,7 +314,7 @@ function runJsBased(xml: string, metodo: SchemaValidateMethod): Promise<SchemaVa
 
 function runJavaBased(xml: string, metodo: SchemaValidateMethod): Promise<SchemaValidationResult> {
     return new Promise((resolve, reject) => {
-        const { schemaPath } = getSchema(metodo);
+        const { schemaPath } = getSchema(metodo, versaoNFSe(xml, metodo));
         if (!schemaPath) {
             reject(makeResult(false, metodo, '', [internalIssue(
                 `Schema XSD não encontrado para o método '${metodo}'. Verifique se o nome do método está correto.`,

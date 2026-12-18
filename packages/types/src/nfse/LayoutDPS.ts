@@ -95,9 +95,26 @@ export type InfDPS = {
      */
     cMotivoEmisTI?: 1 | 2 | 3 | 4;
     /**
+     * Finalidade de emissão da NFS-e: 0 - NFS-e regular (padrão 0).
+     * Leiaute 1.02: fica no infDPS. No 1.01 ficava em IBSCBS.finNFSe (ainda aceito lá).
+     */
+    finNFSe?: 0;
+    /**
      * Chave de acesso da NFSe rejeitada (opcional)
      */
     chNFSeRej?: string;
+    /**
+     * A respeito do destinatário dos serviços (padrão 0):
+     * 0 - o destinatário é o próprio tomador/adquirente;
+     * 1 - o destinatário não é o próprio adquirente.
+     * Leiaute 1.02: fica no infDPS, logo depois de toma. No 1.01 ficava em IBSCBS.indDest (ainda aceito lá).
+     */
+    indDest?: 0 | 1;
+    /**
+     * Informações do destinatário (opcional, esperado quando indDest = 1).
+     * Leiaute 1.02: fica no infDPS. No 1.01 ficava em IBSCBS.dest (ainda aceito lá).
+     */
+    dest?: InfoDestIBSCBS;
     /**
      * Informações de substituição (opcional)
      */
@@ -111,21 +128,22 @@ export type InfDPS = {
 
 /**
  * Informações de IBS/CBS declaradas pelo emitente (grupo IBSCBS da DPS,
- * TCRTCInfoIBSCBS no schema NFSe 1.01)
+ * TCRTCInfoIBSCBS no schema NFSe 1.01 e 1.02)
  */
 export type InfoIBSCBS = {
     /**
-     * Indicador da finalidade de emissão da NFS-e: 0 - NFS-e regular
+     * @deprecated Leiaute 1.01. No 1.02 use infDps.finNFSe (este valor ainda é aceito como alternativa).
      */
-    finNFSe: 0;
+    finNFSe?: 0;
     /**
      * Indica operação de uso ou consumo pessoal (art. 57): 0 - Não; 1 - Sim (opcional)
      */
     indFinal?: 0 | 1;
     /**
      * Código indicador da operação de fornecimento (6 dígitos), conforme tabela oficial
+     * (obrigatório no leiaute 1.01, opcional no 1.02)
      */
-    cIndOp: string;
+    cIndOp?: string;
     /**
      * Tipo de operação com entes governamentais ou bens imóveis (opcional):
      * 1 - Fornecimento com pagamento posterior;
@@ -144,19 +162,26 @@ export type InfoIBSCBS = {
      */
     tpEnteGov?: 1 | 2 | 3 | 4;
     /**
-     * A respeito do destinatário dos serviços:
-     * 0 - o destinatário é o próprio tomador/adquirente;
-     * 1 - o destinatário não é o próprio adquirente
+     * @deprecated Leiaute 1.01. No 1.02 use infDps.indDest (este valor ainda é aceito como alternativa).
      */
-    indDest: 0 | 1;
+    indDest?: 0 | 1;
     /**
-     * Informações do destinatário (opcional, esperado quando indDest = 1)
+     * @deprecated Leiaute 1.01. No 1.02 use infDps.dest (este valor ainda é aceito como alternativa).
      */
     dest?: InfoDestIBSCBS;
     /**
-     * Informações de bem imóvel, exceto obra (opcional)
+     * Informações de bem imóvel, exceto obra (opcional).
+     * O formato mudou no leiaute 1.02 (InfoImovelIBSCBSLeiaute102); é enviado como informado.
      */
-    imovel?: InfoImovelIBSCBS;
+    imovel?: InfoImovelIBSCBS | InfoImovelIBSCBSLeiaute102;
+    /**
+     * Leiaute 1.02: bens móveis (NCM) envolvidos na operação (opcional, até 1000)
+     */
+    bensMoveis?: { cNCMBemMovel: string; xNCMBemMovel: string; qtdNCMBemMovel: number }[];
+    /**
+     * Leiaute 1.02: cobrança de condomínio (TCRTCInfoCondominios, opcional); enviado como informado, na ordem do schema
+     */
+    condominios?: any;
     /**
      * Valores do serviço prestado para IBS e CBS
      */
@@ -206,6 +231,27 @@ export type InfoImovelIBSCBS = {
      * Endereço da obra do serviço prestado
      */
     end?: EnderecoObraIBSCBS;
+};
+
+/**
+ * Bem imóvel do IBSCBS no leiaute 1.02 (TCRTCInfoImovel). Enviado como informado:
+ * mantenha os campos na ordem do schema.
+ */
+export type InfoImovelIBSCBSLeiaute102 = {
+    cMun: string;
+    gLocacao?: {
+        pCopropriedade: number;
+        vTotOper: number;
+        vDescIncondTot?: number;
+        vDescCondTot?: number;
+        dVencOrig?: string;
+    };
+    gUnidImob?: {
+        inscImobFisc?: string;
+        cCIB?: string;
+        end?: { CEP: string; xLgr: string; nro: string; xCpl?: string; xBairro?: string };
+        gAjusteBCLocImoveis?: { tpAjusteBCLocImoveis: string; xTpAjusteBCLocImoveis?: string; vAjusteBCLocImoveis: number }[];
+    }[];
 };
 
 /**
@@ -282,7 +328,8 @@ export type DocumentoReeRepRes = {
 export type InfoValoresIBSCBS = {
     /**
      * Reembolso/repasse/ressarcimento de valores já tributados por terceiros
-     * (opcional, até 1000 ocorrências)
+     * (opcional, até 1000 ocorrências). Só no leiaute 1.01: no 1.02 os
+     * documentos vão para infDps.valores.vAjusteBC.documentos.
      */
     gReeRepRes?: { documentos: DocumentoReeRepRes[] };
     /**
@@ -296,7 +343,9 @@ export type InfoTributosIBSCBS = {
 };
 
 /**
- * Situação e classificação tributária do IBS e da CBS (grupo gIBSCBS)
+ * Situação e classificação tributária do IBS e da CBS (grupo gIBSCBS).
+ * No leiaute 1.02 o CST e o cClassTrib saem no grupo trib (fora de gIBSCBS);
+ * a lib faz essa montagem, a entrada é a mesma nos dois leiautes.
  */
 export type InfoSitClasIBSCBS = {
     /**
@@ -386,9 +435,9 @@ export type InfoPessoa = {
      */
     IM?: string;
     /**
-     * Nome/Razão Social
+     * Nome/Razão Social (obrigatório no leiaute 1.01, opcional no 1.02)
      */
-    xNome: string;
+    xNome?: string;
     /**
      * Endereço (opcional)
      */
@@ -526,10 +575,6 @@ export type CServ = {
      */
     cTribMun?: string;
     /**
-     * Descrição completa do serviço prestado
-     */
-    xDescServ: string;
-    /**
      * Código NBS (opcional)
      */
     cNBS?: string;
@@ -537,6 +582,10 @@ export type CServ = {
      * Código interno do contribuinte (opcional)
      */
     cIntContrib?: string;
+    /**
+     * Descrição completa do serviço prestado (no leiaute 1.02 vai para o fim do cServ; a lib ordena)
+     */
+    xDescServ: string;
 };
 
 /**
@@ -548,7 +597,8 @@ export type ComExterior = {
      */
     mdPrestacao: 0 | 1 | 2 | 3;
     /**
-     * Outras informações (opcional)
+     * Outras informações (opcional), enviadas como informadas: mantenha a ordem do schema.
+     * Leiaute 1.02: vServMoeda, nDI e nRE saíram; entram nFatura, vFatura, nDUIMP, nDUE e nContCambio.
      */
     [key: string]: any;
 };
@@ -566,13 +616,54 @@ export type InfoValores = {
      */
     vDescCondIncond?: VDescCondIncond;
     /**
-     * Dedução/redução (opcional)
+     * Dedução/redução (opcional). Só no leiaute 1.01: no 1.02 use vAjusteBC.
      */
     vDedRed?: any;
     /**
-     * Tributação (obrigatório)
+     * Leiaute 1.02: ajustes da base de cálculo do ISSQN e do IBS/CBS (opcional, substitui vDedRed)
      */
-    trib: InfoTributacao;
+    vAjusteBC?: InfoAjusteBC;
+    /**
+     * Tributação (obrigatório no leiaute 1.01, opcional no 1.02)
+     */
+    trib?: InfoTributacao;
+};
+
+/**
+ * Ajustes da base de cálculo (TCInfoAjusteBC, leiaute 1.02). Enviado como
+ * informado: mantenha os campos na ordem do schema.
+ */
+export type InfoAjusteBC = {
+    /**
+     * Percentual ou valor do ajuste da BC do ISSQN (no máximo um dos dois)
+     */
+    pAjusteBCISSQN?: number;
+    vAjusteBCISSQN?: number;
+    /**
+     * Documentos que fundamentam o ajuste (até 1000)
+     */
+    documentos?: { docAjusteBC: DocumentoAjusteBC[] };
+    /**
+     * Ajuste da BC do IBS/CBS em comércio exterior (aceita valor negativo)
+     */
+    vAjusteBCIBSCBSComExt?: number;
+};
+
+/**
+ * Documento de ajuste da base de cálculo (TCDocAjusteBC, leiaute 1.02) - exige
+ * exatamente um de dFeNacional, docFiscalOutro ou docOutro
+ */
+export type DocumentoAjusteBC = {
+    tpAjusteBC: string;
+    xTpAjusteBC?: string;
+    vTotDoc: number;
+    vAjusteAplic: number;
+    dtEmiDoc?: string;
+    dtCompDoc?: string;
+    dFeNacional?: DocumentoFiscalEletronicoReferenciado;
+    docFiscalOutro?: DocumentoFiscalOutroReferenciado;
+    docOutro?: DocumentoOutroReferenciado;
+    fornec?: InfoPessoa;
 };
 
 /**
