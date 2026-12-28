@@ -78,6 +78,22 @@ describe('Utility - URLs de NF-e para contribuinte exclusivo do IBS/CBS (NT 2026
     });
 });
 
+describe('Utility - URLs de NF-e na SEFAZ Virtual de Contingência', () => {
+    it('direciona a autorização e o retorno da autorização para a SVC-AN', () => {
+        expect(utilityNFe('SP', 1).getWebServiceUrl('NFEAutorizacao', false, '4.00', 'NFeSVC-AN'))
+            .toBe('https://www.sefazvirtual.fazenda.gov.br/NFeAutorizacao4/NFeAutorizacao4.asmx');
+        expect(utilityNFe('SP').getWebServiceUrl('NFERetAutorizacao', false, '4.00', 'NFeSVC-AN'))
+            .toBe('https://hom.sefazvirtual.fazenda.gov.br/NFeRetAutorizacao4/NFeRetAutorizacao4.asmx');
+    });
+
+    it('direciona a autorização e o retorno da autorização para a SVC-RS', () => {
+        expect(utilityNFe('PR', 1).getWebServiceUrl('NFEAutorizacao', false, '4.00', 'NFeSVC-RS'))
+            .toBe('https://nfe.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx');
+        expect(utilityNFe('PR').getWebServiceUrl('NFERetAutorizacao', false, '4.00', 'NFeSVC-RS'))
+            .toBe('https://nfe-homologacao.svrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx');
+    });
+});
+
 describe('Utility - Autorização com alerta (NT 2026.002)', () => {
     const retornoConsulta = (cStat: string, xMotivo: string, mensagens = '') =>
         `<retConsSitNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cStat>${cStat}</cStat><xMotivo>${xMotivo}</xMotivo><cUF>35</cUF><chNFe>35261012345678000199650010000000011000000019</chNFe><protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><chNFe>35261012345678000199650010000000011000000019</chNFe><dhRecbto>2026-10-05T10:00:00-03:00</dhRecbto><nProt>135260000000001</nProt><digVal>aGFzaA==</digVal><cStat>${cStat}</cStat><xMotivo>${xMotivo}</xMotivo>${mensagens}</infProt></protNFe></retConsSitNFe>`;
