@@ -14,7 +14,7 @@ const testNFSe = async () => {
         },
         nfse: {
             ambiente: 2, // 1 = Produção, 2 = Homologação
-            versao: "1.0.0",
+            versao: "1.02", // leiaute da DPS
         },
         lib: {
             useForSchemaValidation: 'validateSchemaJsBased', // Usar validação JavaScript para NFSe

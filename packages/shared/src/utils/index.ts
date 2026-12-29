@@ -30,6 +30,8 @@ export { mountICMS, mountPIS, mountCOFINS } from './NFEImposto.js';
 export { ordenarCamposSimplesNacional, ordenarCamposRtcV160 } from './ordenarCamposSimplesNacional.js';
 export { ordenarIde } from './ordenarIde.js';
 export { NFE_SchemaValidate } from './validateSchema.js';
+export { resolverVersaoLeiauteNFSe } from './versaoLeiauteNFSe.js';
+export type { VersaoLeiauteNFSe } from './versaoLeiauteNFSe.js';
 export type {
     SchemaValidator,
     SchemaValidateMethod,

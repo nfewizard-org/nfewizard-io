@@ -78,6 +78,22 @@ describe('Utility - URLs de NF-e para contribuinte exclusivo do IBS/CBS (NT 2026
     });
 });
 
+describe('Utility - URLs de NF-e na SEFAZ Virtual de Contingência', () => {
+    it('direciona a autorização e o retorno da autorização para a SVC-AN', () => {
+        expect(utilityNFe('SP', 1).getWebServiceUrl('NFEAutorizacao', false, '4.00', 'NFeSVC-AN'))
+            .toBe('https://www.sefazvirtual.fazenda.gov.br/NFeAutorizacao4/NFeAutorizacao4.asmx');
+        expect(utilityNFe('SP').getWebServiceUrl('NFERetAutorizacao', false, '4.00', 'NFeSVC-AN'))
+            .toBe('https://hom.sefazvirtual.fazenda.gov.br/NFeRetAutorizacao4/NFeRetAutorizacao4.asmx');
+    });
+
+    it('direciona a autorização e o retorno da autorização para a SVC-RS', () => {
+        expect(utilityNFe('PR', 1).getWebServiceUrl('NFEAutorizacao', false, '4.00', 'NFeSVC-RS'))
+            .toBe('https://nfe.svrs.rs.gov.br/ws/NfeAutorizacao/NFeAutorizacao4.asmx');
+        expect(utilityNFe('PR').getWebServiceUrl('NFERetAutorizacao', false, '4.00', 'NFeSVC-RS'))
+            .toBe('https://nfe-homologacao.svrs.rs.gov.br/ws/NfeRetAutorizacao/NFeRetAutorizacao4.asmx');
+    });
+});
+
 describe('Utility - Autorização com alerta (NT 2026.002)', () => {
     const retornoConsulta = (cStat: string, xMotivo: string, mensagens = '') =>
         `<retConsSitNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cStat>${cStat}</cStat><xMotivo>${xMotivo}</xMotivo><cUF>35</cUF><chNFe>35261012345678000199650010000000011000000019</chNFe><protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><chNFe>35261012345678000199650010000000011000000019</chNFe><dhRecbto>2026-10-05T10:00:00-03:00</dhRecbto><nProt>135260000000001</nProt><digVal>aGFzaA==</digVal><cStat>${cStat}</cStat><xMotivo>${xMotivo}</xMotivo>${mensagens}</infProt></protNFe></retConsSitNFe>`;
@@ -138,5 +154,24 @@ describe('Utility - URLs de MDF-e (SVRS, Ambiente Nacional)', () => {
         });
         expect(() => u.getSoapInfo('PR', 'MDFeInexistente')).toThrow('Método MDFe não encontrado');
         expect(() => u.getWebServiceUrl('MDFeInexistente', false, '3.00', 'MDFe')).toThrow('url para o webservice MDFe');
+    });
+});
+
+function utilityNFSe(ambiente: number, versao?: string) {
+    return new Utility({ config: { dfe: {}, nfe: { ambiente }, nfse: { ambiente, versao } } } as any);
+}
+
+describe('Utility - URLs de NFS-e (leiaute 1.02)', () => {
+    it('usa a base /v2 na produção só com o leiaute 1.02 explícito; o padrão é o 1.01 em /SefinNacional', () => {
+        expect(utilityNFSe(1).getWebServiceUrlNFSe('NFSe_Autorizacao')).toBe('https://sefin.nfse.gov.br/SefinNacional/nfse');
+        expect(utilityNFSe(1, '1.00').getWebServiceUrlNFSe('NFSe_Autorizacao')).toBe('https://sefin.nfse.gov.br/SefinNacional/nfse');
+        expect(utilityNFSe(1, '1.02').getWebServiceUrlNFSe('NFSe_Autorizacao')).toBe('https://sefin.nfse.gov.br/v2/nfse');
+        expect(utilityNFSe(1, '1.02').getWebServiceUrlNFSe('NFSe_ConsultaDPS')).toBe('https://sefin.nfse.gov.br/v2/dps');
+        expect(utilityNFSe(1, '1.01').getWebServiceUrlNFSe('NFSe_Autorizacao')).toBe('https://sefin.nfse.gov.br/SefinNacional/nfse');
+    });
+
+    it('mantém a produção restrita e o ADN como estão', () => {
+        expect(utilityNFSe(2).getWebServiceUrlNFSe('NFSe_Eventos')).toBe('https://sefin.producaorestrita.nfse.gov.br/SefinNacional/nfse');
+        expect(utilityNFSe(1).getWebServiceUrlNFSe('NFSe_Distribuicao')).toBe('https://adn.nfse.gov.br/contribuintes/DFe');
     });
 });

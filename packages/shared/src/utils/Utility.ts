@@ -46,6 +46,7 @@ import xml2js from 'xml2js';
 import libxmljs from 'libxmljs2';
 import xsdAssembler from 'xsd-assembler';
 import { logger } from '../exceptions/logger.js';
+import { resolverVersaoLeiauteNFSe } from './versaoLeiauteNFSe.js';
 
 class Utility {
     environment;
@@ -390,8 +391,9 @@ class Utility {
 
         const versaoDF = versao !== "" ? versao : config.nfe.versaoDF;
 
-        if (mod === 'NFeSVRS') {
-            return { chaveMae: `NFe_${ambienteNacional ? 'AN' : 'SVRS'}_${ambiente}`, chaveFilha: `${metodo}_${versaoDF}` };
+        // NFeSVRS, NFeSVC-AN e NFeSVC-RS: a SEFAZ Virtual atende no lugar da UF do emitente
+        if (mod.startsWith('NFeSV')) {
+            return { chaveMae: `NFe_${ambienteNacional ? 'AN' : mod.slice(3)}_${ambiente}`, chaveFilha: `${metodo}_${versaoDF}` };
         }
 
         if (ambienteNacional) {
@@ -425,6 +427,13 @@ class Utility {
         if (!url) {
             throw new Error(`Não foi possível recuperar a url para o webservice NFSe: ${metodo} no ambiente ${ambiente}`);
         }
+
+        // Na produção o leiaute 1.02 tem base própria (/v2) desde 08/12/2026; a /SefinNacional segue no 1.01.
+        // A produção restrita tem uma base só (/SefinNacional), já no 1.02.
+        if (ambiente === 'P' && resolverVersaoLeiauteNFSe((config as any).nfse?.versao, 1) === '1.02') {
+            return url.replace('/SefinNacional/', '/v2/');
+        }
+
         return url;
     }
 

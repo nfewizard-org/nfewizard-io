@@ -33,8 +33,14 @@ class NFSeEventosService extends BaseNFSe implements NFSeEventosServiceImpl {
      * Padrão esperado: PRE[0-9]{56} = 59 caracteres total (PRE + 56 dígitos)
      * Como temos: chave (50) + tipo (6) + nPed (3) = 59 dígitos, mas o padrão espera 56
      * A chave de acesso deve ser truncada para 47 dígitos: 47 + 6 + 3 = 56 dígitos
+     *
+     * Leiaute 1.02: "PRE" + chave completa (50, com letras maiúsculas possíveis) + tipo do evento (6)
      */
     private gerarIdPedRegEvento(chaveAcesso: string, tipoEvento: TipoEventoNFSe, nPedRegEvento: number): string {
+        if (this.getVersaoLeiaute() === '1.02') {
+            return `PRE${chaveAcesso}${tipoEvento.toString().padStart(6, '0')}`;
+        }
+
         // Remove todos os caracteres não numéricos da chave de acesso
         const chaveLimpa = chaveAcesso.replace(/\D/g, '');
         // O padrão espera PRE + 56 dígitos = 59 caracteres total
@@ -105,7 +111,7 @@ class NFSeEventosService extends BaseNFSe implements NFSeEventosServiceImpl {
         // Então passamos apenas o conteúdo interno com os atributos
         const pedRegEventoObject: any = {
             $: {
-                versao: '1.01',
+                versao: this.getVersaoLeiaute(),
                 xmlns: 'http://www.sped.fazenda.gov.br/nfse'
             },
             infPedReg: infPedRegObj

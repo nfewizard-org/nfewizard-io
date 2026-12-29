@@ -123,7 +123,7 @@ const nfseWizard = new NFSe({
     },
     nfse: {
         ambiente: 2, // 1=Produção, 2=Homologação
-        versao: "1.00"
+        versao: "1.02" // leiaute da DPS (padrão: "1.01" na produção e "1.02" na produção restrita)
     },
     lib: {
         connection: {
@@ -186,6 +186,15 @@ const eventoCancelamento: NFSeEventoRequest = {
 
 const resultadoCancelamento = await nfseWizard.RegistrarEvento(eventoCancelamento);
 ```
+
+### Versão do leiaute (`nfse.versao`)
+
+| Ambiente | Padrão | Observação |
+|----------|--------|------------|
+| 1 - Produção | `1.01` | `1.02` é opcional e usa a base `https://sefin.nfse.gov.br/v2` |
+| 2 - Produção restrita | `1.02` | O ambiente só aceita o 1.02 |
+
+Consulte e cancele cada NFS-e na versão em que ela foi emitida: na produção, os dois leiautes usam endereços diferentes. Depois de migrar para o `1.02`, use uma segunda instância com `versao: "1.01"` para as notas antigas.
 
 ## Funcionalidades Disponíveis
 

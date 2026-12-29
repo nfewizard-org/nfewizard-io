@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with Treeunfe DFe. If not, see <https://www.gnu.org/licenses/>.
  */
-import { Environment, GerarConsulta, logger, NFE_SchemaValidate, SaveFiles, SchemaValidateMethod, Utility, XmlBuilder } from '@nfewizard/shared';
+import { Environment, GerarConsulta, logger, NFE_SchemaValidate, resolverVersaoLeiauteNFSe, SaveFiles, SchemaValidateMethod, Utility, XmlBuilder } from '@nfewizard/shared';
 import {
   DpsConsultaPorId,
   NFeWizardProps,
@@ -68,13 +68,24 @@ export default class NFSe {
     // chave "nfe" (comum a esses pacotes), enquanto o NFSeConfig expõe "nfse".
     // Mapeamos nfse -> nfe aqui para que o shared (que lê config.nfe.ambiente)
     // funcione sem exigir que o consumidor informe as duas chaves.
+    // nfse.versao é a versão do leiaute (DPS/pedRegEvento). Qualquer outro valor (ex.: a versão do
+    // aplicativo, como documentado antes) é ignorado e vale o padrão do ambiente.
+    const versao = resolverVersaoLeiauteNFSe(config.nfse.versao, config.nfse.ambiente);
+    if (config.nfse.versao !== undefined && config.nfse.versao !== '1.01' && config.nfse.versao !== '1.02') {
+      logger.warn(`nfse.versao "${config.nfse.versao}" não é uma versão de leiaute NFS-e ('1.01' ou '1.02'); usando '${versao}'.`, { context: 'NFSe' });
+    }
+
     const environmentConfig: NFeWizardProps = {
       ...(config as unknown as NFeWizardProps),
+      nfse: {
+        ...config.nfse,
+        versao,
+      },
       nfe: {
         ambiente: config.nfse.ambiente,
-        versaoDF: config.nfse.versao ?? '',
+        versaoDF: versao,
       },
-    };
+    } as NFeWizardProps;
     const environment = new Environment(environmentConfig);
     this.environment = environment;
 
