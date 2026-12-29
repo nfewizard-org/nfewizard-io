@@ -332,6 +332,8 @@ await NFE_GerarDanfe({
 
 Quando a SEFAZ autorizadora voltar, transmita o mesmo `xmlEnviNFe`, sem alterar a nota, com `NFE_TransmitirContingencia(xmlEnviNFe)`.
 
+**Contingência SVC-AN (`tpEmis=6`) e SVC-RS (`tpEmis=7`)**: preencha `dhCont` e `xJust` e transmita com `NFE_Autorizacao`. A nota vai direto para a SEFAZ Virtual de Contingência, em vez da UF do emitente. Confira no Portal Nacional da NF-e qual SVC atende a sua UF e se ela está ativa, e não misture `tpEmis` diferentes no mesmo lote. Os demais serviços (status, consulta de protocolo e eventos) continuam na UF do emitente.
+
 > - Se o envio falhar por timeout, consulte a chave com `NFE_ConsultaProtocolo(chNFe)` antes de reenviar, para não receber a rejeição 204 (duplicidade de NF-e).
 > - Gerar o XML não reserva o número na SEFAZ. Se o número for abandonado, inutilize-o com `NFE_Inutilizacao`.
 > - O DANFE da NF-e gerado pelo `@nfewizard/danfe` ainda não imprime as informações de contingência (tipo de emissão, `dhCont` e `xJust`).

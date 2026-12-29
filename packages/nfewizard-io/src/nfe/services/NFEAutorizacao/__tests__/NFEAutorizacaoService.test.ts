@@ -209,6 +209,41 @@ describe('NFEAutorizacaoService - autorização na SVRS para contribuinte exclus
     });
 });
 
+describe('NFEAutorizacaoService - autorização em contingência SVC', () => {
+    const loteComTpEmis = (...tpEmis: number[]) => ({
+        idLote: 1,
+        indSinc: 1,
+        NFe: tpEmis.map(valor => buildLote({ IE: '123456789012' }, { tpEmis: valor, tpImp: 1 }).NFe),
+    });
+
+    it.each([
+        [1, 'NFe'],
+        [6, 'NFeSVC-AN'],
+        [7, 'NFeSVC-RS'],
+    ])('deve enviar tpEmis=%i com o modelo %s', async (tpEmis, modelo) => {
+        const { environment, utility, gerarConsulta } = buildDependencias();
+        const service = new NFEAutorizacaoService(environment, utility, undefined, undefined, undefined, gerarConsulta);
+        service['gerarXmlNFeAutorizacao'] = jest.fn(() => '<enviNFe/>');
+
+        await expect(service.Exec(loteComTpEmis(tpEmis))).rejects.toThrow('interrompido');
+        expect(gerarConsulta.gerarConsulta).toHaveBeenCalledWith('<enviNFe/>', 'NFEAutorizacao', false, '', modelo);
+    });
+
+    it('deve direcionar para a SVC mesmo quando o emitente não informa a IE', () => {
+        const service = new NFEAutorizacaoService();
+        expect(service['getModelo'](buildLote({}, { tpEmis: 6, tpImp: 1 }))).toBe('NFeSVC-AN');
+    });
+
+    it.each([[[1, 6]], [[6, 7]]])('deve recusar lote que mistura autorizadores (tpEmis %j)', async (tpEmis) => {
+        const { environment, utility, gerarConsulta } = buildDependencias();
+        const service = new NFEAutorizacaoService(environment, utility, undefined, undefined, undefined, gerarConsulta);
+        service['gerarXmlNFeAutorizacao'] = jest.fn(() => '<enviNFe/>');
+
+        await expect(service.Exec(loteComTpEmis(...tpEmis))).rejects.toThrow('tpEmis');
+        expect(gerarConsulta.gerarConsulta).not.toHaveBeenCalled();
+    });
+});
+
 describe('NFEAutorizacaoService - QR Code v3 da NF-e com DANFE Simplificado Tipo 2 (NT 2026.002)', () => {
     const utility = {
         getUrlNFCe: (metodo: string) => metodo === 'URL-QRCode'

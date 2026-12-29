@@ -390,8 +390,9 @@ class Utility {
 
         const versaoDF = versao !== "" ? versao : config.nfe.versaoDF;
 
-        if (mod === 'NFeSVRS') {
-            return { chaveMae: `NFe_${ambienteNacional ? 'AN' : 'SVRS'}_${ambiente}`, chaveFilha: `${metodo}_${versaoDF}` };
+        // NFeSVRS, NFeSVC-AN e NFeSVC-RS: a SEFAZ Virtual atende no lugar da UF do emitente
+        if (mod.startsWith('NFeSV')) {
+            return { chaveMae: `NFe_${ambienteNacional ? 'AN' : mod.slice(3)}_${ambiente}`, chaveFilha: `${metodo}_${versaoDF}` };
         }
 
         if (ambienteNacional) {
