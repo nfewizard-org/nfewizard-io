@@ -61,7 +61,7 @@ class NFSeAutorizacaoService extends BaseNFSe implements NFSeAutorizacaoServiceI
 
         if (prestador.CNPJ) {
             tipoInscricao = '2'; // CNPJ = 2
-            inscricaoFederal = prestador.CNPJ.replace(/\D/g, '').padStart(14, '0').substring(0, 14);
+            inscricaoFederal = prestador.CNPJ.replace(/[^0-9A-Za-z]/g, '').toUpperCase().padStart(14, '0').substring(0, 14);
         } else if (prestador.CPF) {
             tipoInscricao = '1'; // CPF = 1
             inscricaoFederal = prestador.CPF.replace(/\D/g, '').padStart(14, '0').substring(0, 14);

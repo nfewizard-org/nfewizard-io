@@ -54,6 +54,7 @@ jest.mock('@nfewizard/shared', () => {
     SaveFiles,
     XmlBuilder,
     GerarConsulta,
+    resolverVersaoLeiauteNFSe: jest.requireActual('@nfewizard/shared').resolverVersaoLeiauteNFSe,
     logger: {
       error: mockLoggerError,
       info: jest.fn(),
@@ -157,20 +158,23 @@ describe('NFSe adapter', () => {
     expect(nfse.environment.config.nfse.versao).toBe('1.02');
   });
 
-  it("keeps nfse.versao '1.01' and treats any other value as the 1.02 layout", () => {
-    const build = (versao: string) => new NFSe({
+  it("uses the environment default layout unless nfse.versao is '1.01' or '1.02'", () => {
+    const build = (versao?: string, ambiente = 2) => new NFSe({
       dfe: {
         pathCertificado: 'certificado.pfx',
         senhaCertificado: '123456',
         CPFCNPJ: '00000000000000',
         UF: 'SP',
       },
-      nfse: { ambiente: 2, versao },
+      nfse: { ambiente, versao },
     } as any) as any;
 
     expect(build('1.01').environment.config.nfse.versao).toBe('1.01');
     // valor antigo da documentação (versão do aplicativo, não do leiaute)
     expect(build('1.0.0').environment.config.nfse.versao).toBe('1.02');
+    expect(build('1.0.0', 1).environment.config.nfse.versao).toBe('1.01');
+    expect(build(undefined, 1).environment.config.nfse.versao).toBe('1.01');
+    expect(build('1.02', 1).environment.config.nfse.versao).toBe('1.02');
   });
 
   it('does not leak axios config/request/response (e.g. TLS agent/cert) into the wrapped error', async () => {

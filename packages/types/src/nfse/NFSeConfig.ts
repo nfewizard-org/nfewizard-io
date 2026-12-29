@@ -35,7 +35,8 @@ export type NFSeConfig = Omit<NFeWizardProps, 'nfe'> & {
          */
         ambiente: number;
         /**
-         * @param {string} versao - Versão do leiaute da DPS e do pedRegEvento (padrão '1.02').
+         * @param {string} versao - Versão do leiaute da DPS e do pedRegEvento.
+         * Padrão: '1.01' na produção (ambiente 1) e '1.02' na produção restrita (ambiente 2).
          * '1.02' = NT SE/CGNFS-e 009 (a produção restrita só aceita esta; na produção usa a base /v2).
          * '1.01' = leiaute anterior (produção em /SefinNacional, enquanto for aceito).
          */

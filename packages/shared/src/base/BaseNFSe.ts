@@ -17,6 +17,7 @@
 import { Environment } from '../environment/Environment.js';
 import { XmlBuilder} from '../adapters/XmlBuilder.js';
 import { Utility } from '../utils/Utility.js';
+import { resolverVersaoLeiauteNFSe, VersaoLeiauteNFSe } from '../utils/versaoLeiauteNFSe.js';
 import { AxiosInstance, AxiosResponse } from 'axios';
 import { SaveFilesImpl, GerarConsultaImpl } from '@nfewizard/types/shared';
 import { GenericObject } from '@nfewizard/types/shared';
@@ -280,11 +281,11 @@ abstract class BaseNFSe {
 
     /**
      * Versão do leiaute da DPS e do pedRegEvento (atributo versao), lida de `nfse.versao`.
-     * Só '1.01' explícito mantém o leiaute antigo; o padrão é '1.02' (NT SE/CGNFS-e 009).
+     * Sem valor válido, o padrão depende do ambiente (ver resolverVersaoLeiauteNFSe).
      */
-    protected getVersaoLeiaute(): '1.01' | '1.02' {
-        const config = this.environment.getConfig() as any;
-        return config?.nfse?.versao === '1.01' ? '1.01' : '1.02';
+    protected getVersaoLeiaute(): VersaoLeiauteNFSe {
+        const { nfse } = this.environment.getConfig() as any;
+        return resolverVersaoLeiauteNFSe(nfse?.versao, nfse?.ambiente);
     }
 
     /**

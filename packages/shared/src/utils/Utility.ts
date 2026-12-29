@@ -46,6 +46,7 @@ import xml2js from 'xml2js';
 import libxmljs from 'libxmljs2';
 import xsdAssembler from 'xsd-assembler';
 import { logger } from '../exceptions/logger.js';
+import { resolverVersaoLeiauteNFSe } from './versaoLeiauteNFSe.js';
 
 class Utility {
     environment;
@@ -429,7 +430,7 @@ class Utility {
 
         // Na produção o leiaute 1.02 tem base própria (/v2) desde 08/12/2026; a /SefinNacional segue no 1.01.
         // A produção restrita tem uma base só (/SefinNacional), já no 1.02.
-        if (ambiente === 'P' && (config as any).nfse?.versao !== '1.01') {
+        if (ambiente === 'P' && resolverVersaoLeiauteNFSe((config as any).nfse?.versao, 1) === '1.02') {
             return url.replace('/SefinNacional/', '/v2/');
         }
 

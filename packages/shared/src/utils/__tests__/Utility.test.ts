@@ -162,8 +162,10 @@ function utilityNFSe(ambiente: number, versao?: string) {
 }
 
 describe('Utility - URLs de NFS-e (leiaute 1.02)', () => {
-    it('usa a base /v2 na produção com o leiaute 1.02 (padrão) e /SefinNacional no 1.01', () => {
-        expect(utilityNFSe(1).getWebServiceUrlNFSe('NFSe_Autorizacao')).toBe('https://sefin.nfse.gov.br/v2/nfse');
+    it('usa a base /v2 na produção só com o leiaute 1.02 explícito; o padrão é o 1.01 em /SefinNacional', () => {
+        expect(utilityNFSe(1).getWebServiceUrlNFSe('NFSe_Autorizacao')).toBe('https://sefin.nfse.gov.br/SefinNacional/nfse');
+        expect(utilityNFSe(1, '1.00').getWebServiceUrlNFSe('NFSe_Autorizacao')).toBe('https://sefin.nfse.gov.br/SefinNacional/nfse');
+        expect(utilityNFSe(1, '1.02').getWebServiceUrlNFSe('NFSe_Autorizacao')).toBe('https://sefin.nfse.gov.br/v2/nfse');
         expect(utilityNFSe(1, '1.02').getWebServiceUrlNFSe('NFSe_ConsultaDPS')).toBe('https://sefin.nfse.gov.br/v2/dps');
         expect(utilityNFSe(1, '1.01').getWebServiceUrlNFSe('NFSe_Autorizacao')).toBe('https://sefin.nfse.gov.br/SefinNacional/nfse');
     });

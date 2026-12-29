@@ -161,6 +161,34 @@ describe('NFS-e leiaute 1.02 (NT SE/CGNFS-e 009) contra o XSD oficial', () => {
         await validar(xml, 'NFSe_Eventos');
     });
 
+    it('Id do pedRegEvento 1.02 leva a chave completa, inclusive com letras', async () => {
+        const chave = '3135100221122233300018100000000000012612000000A1B1';
+        const pedido = (versao?: string) => buildService(NFSeEventosService, versao).gerarXmlPedRegEvento({
+            infPedReg: {
+                tpAmb: 2,
+                verAplic: 'nfewizard-test',
+                dhEvento: '2026-12-18T13:30:00-03:00',
+                CNPJAutor: '11222333000181',
+                chNFSe: chave,
+                e101101: { xDesc: 'Cancelamento de NFS-e', cMotivo: 1, xMotivo: 'Teste de cancelamento em homologacao' },
+            },
+        } as any, chave, TipoEventoNFSe.CANCELAMENTO, 1);
+
+        expect(pedido()).toContain(`Id="PRE${chave}101101"`);
+        await validar(pedido(), 'NFSe_Eventos');
+        // O 1.01 mantém a composição usada até aqui
+        expect(pedido('1.01')).toMatch(/Id="PRE\d{47}101101001"/);
+    });
+
+    it('Id da DPS preserva o CNPJ alfanumérico do prestador', async () => {
+        const dps = dpsSimplesNacional() as any;
+        dps.infDps.prest.CNPJ = '12ABC34501DE35';
+        const xml: string = buildService(NFSeAutorizacaoService).gerarXmlDPS(dps);
+
+        expect(xml).toContain('Id="DPS3135100212ABC34501DE3500900000000797610824"');
+        await validar(xml, 'NFSe_Autorizacao');
+    });
+
     it("mantém o leiaute 1.01 quando nfse.versao = '1.01'", async () => {
         const xml: string = buildService(NFSeAutorizacaoService, '1.01').gerarXmlDPS(dpsSimplesNacional());
 
