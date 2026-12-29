@@ -16,6 +16,7 @@
  */
 import type { ICMS, DetProd, Vol } from '@nfewizard/types/nfe';
 import { format, parseISO } from 'date-fns';
+import { consolidarVolumes } from './utils/consolidarVolumes';
 import { getCstOrCsosn } from './utils/getCstOrCsosn';
 import { getItemRtc } from './utils/getRtcValues';
 import type { NFeGerarDanfe } from './NFEGerarDanfe';
@@ -409,7 +410,7 @@ export function renderPaisagem(d: NFeGerarDanfe): void {
     const modFrete: Record<string, string> = { '0': '0 - REMETENTE (CIF)', '1': '1 - DESTINATÁRIO (FOB)', '2': '2 - TERCEIROS', '3': '3 - PRÓPRIO REMETENTE', '4': '4 - PRÓPRIO DESTINATÁRIO', '9': '9 - SEM FRETE' };
     const t = transp.transporta;
     const veic: any = (transp as any).veicTransp;
-    const vols: Vol[] = transp.vol ? (Array.isArray(transp.vol) ? transp.vol : [transp.vol]) : [];
+    const vol: Vol | undefined = Array.isArray(transp.vol) ? consolidarVolumes(transp.vol) : transp.vol;
     y = titulo(y + 1, 'TRANSPORTADOR / VOLUMES TRANSPORTADOS');
     y = row(y, [
         { l: 'RAZÃO SOCIAL', v: txt(t?.xNome), f: 0.3 },
@@ -424,16 +425,14 @@ export function renderPaisagem(d: NFeGerarDanfe): void {
         { l: 'MUNICÍPIO', v: txt(t?.xMun), f: 0.35 },
         { l: 'UF', v: txt(t?.UF), f: 0.05 },
     ]);
-    (vols.length > 0 ? vols : [undefined]).slice(0, 2).forEach((vol: any) => {
-        y = row(y, [
-            { l: 'QUANTIDADE', v: txt(vol?.qVol), f: 0.12 },
-            { l: 'ESPÉCIE', v: txt(vol?.esp), f: 0.2 },
-            { l: 'MARCA', v: txt(vol?.marca), f: 0.2 },
-            { l: 'NUMERAÇÃO', v: txt(vol?.nVol), f: 0.16 },
-            { l: 'PESO BRUTO', v: vol?.pesoB !== undefined ? `${fmt(vol.pesoB)} kg` : '', f: 0.16, a: 'right' },
-            { l: 'PESO LÍQUIDO', v: vol?.pesoL !== undefined ? `${fmt(vol.pesoL)} kg` : '', f: 0.16, a: 'right' },
-        ]);
-    });
+    y = row(y, [
+        { l: 'QUANTIDADE', v: txt(vol?.qVol), f: 0.12 },
+        { l: 'ESPÉCIE', v: txt(vol?.esp), f: 0.2 },
+        { l: 'MARCA', v: txt(vol?.marca), f: 0.2 },
+        { l: 'NUMERAÇÃO', v: txt(vol?.nVol), f: 0.16 },
+        { l: 'PESO BRUTO', v: vol?.pesoB !== undefined ? `${fmt(vol.pesoB)} kg` : '', f: 0.16, a: 'right' },
+        { l: 'PESO LÍQUIDO', v: vol?.pesoL !== undefined ? `${fmt(vol.pesoL)} kg` : '', f: 0.16, a: 'right' },
+    ]);
 
     // ---------------------------------------------------------------- itens
     const limite = PAGE_H - 10 - FOOTER_H - 12;

@@ -19,4 +19,10 @@ describe('consolidarVolumes', () => {
         expect(consolidarVolumes([volume])).toBe(volume);
         expect(consolidarVolumes([volume, { esp: 'CAIXA' }])?.pesoL).toBeUndefined();
     });
+
+    it('ignora campos não informados na comparação e não inventa quantidade', () => {
+        expect(consolidarVolumes([{ esp: 'CAIXA', marca: '' }, { marca: 'A' }])).toEqual({
+            qVol: undefined, esp: 'CAIXA', marca: 'A', nVol: undefined, pesoB: undefined, pesoL: undefined,
+        });
+    });
 });

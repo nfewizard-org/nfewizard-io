@@ -107,7 +107,10 @@ export interface NFSeTotTrib {
 export interface NFSeValoresDPS {
     vServPrest?: { vReceb?: Escalar; vServ?: Escalar };
     vDescCondIncond?: { vDescIncond?: Escalar; vDescCond?: Escalar };
+    /** Leiaute 1.01 */
     vDedRed?: { pDR?: Escalar; vDR?: Escalar };
+    /** Leiaute 1.02 (substitui vDedRed) */
+    vAjusteBC?: { pAjusteBCISSQN?: Escalar; vAjusteBCISSQN?: Escalar };
     trib?: {
         tribMun?: NFSeTribMun;
         tribFed?: NFSeTribFed;
@@ -141,6 +144,8 @@ export interface NFSeInfDPS {
 
 export interface NFSeValoresNota {
     vCalcDR?: Escalar;
+    /** Leiaute 1.02: ajuste da BC do ISSQN calculado pelo Sistema Nacional */
+    vCalcAjusteBCISSQN?: Escalar;
     tpBM?: Escalar;
     vCalcBM?: Escalar;
     vBC?: Escalar;
@@ -782,7 +787,7 @@ class NFSeDanfeGenerator {
         ]);
 
         this.drawRow([
-            { label: 'Deduções / Reduções', value: this.formatDecimal(valores?.vDedRed?.vDR), flex: 1, align: 'right' },
+            { label: 'Deduções / Reduções', value: this.formatDecimal(this.getDeducoes()), flex: 1, align: 'right' },
             { label: 'Base de cálculo', value: this.formatDecimal(valoresNota?.vBC), flex: 1, align: 'right' },
             {
                 label: 'Alíquota (%)',
@@ -817,6 +822,17 @@ class NFSeDanfeGenerator {
         ]);
     }
 
+    /**
+     * Deduções/reduções da BC do ISSQN: vDedRed no leiaute 1.01; no 1.02, a soma usada no
+     * cálculo da vBC (vAjusteBCISSQN informado + vCalcAjusteBCISSQN calculado).
+     */
+    private getDeducoes(): Escalar | undefined {
+        const { vDedRed, vAjusteBC } = this.infDPS.valores ?? {};
+        const calculado = this.infNFSe.valores?.vCalcAjusteBCISSQN;
+        if (vAjusteBC?.vAjusteBCISSQN === undefined && calculado === undefined) return vDedRed?.vDR;
+        return this.parseDecimal(vAjusteBC?.vAjusteBCISSQN) + this.parseDecimal(calculado);
+    }
+
     _buildTotais() {
         const valores = this.infDPS.valores;
         const valoresNota = this.infNFSe.valores;
@@ -824,7 +840,7 @@ class NFSeDanfeGenerator {
         const vServ = this.parseDecimal(valores?.vServPrest?.vServ);
         const vDescontos = this.parseDecimal(valores?.vDescCondIncond?.vDescIncond)
             + this.parseDecimal(valores?.vDescCondIncond?.vDescCond)
-            + this.parseDecimal(valores?.vDedRed?.vDR);
+            + this.parseDecimal(this.getDeducoes());
 
         this.sectionTitle('VALORES DA NFS-e');
 

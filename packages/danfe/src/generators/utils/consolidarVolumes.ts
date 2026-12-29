@@ -3,8 +3,11 @@ import type { Vol } from '@nfewizard/types/nfe';
 export function consolidarVolumes(volumes: Vol[]): Vol | undefined {
     if (volumes.length <= 1) return volumes[0];
 
-    const comum = (campo: 'esp' | 'marca' | 'nVol', varios: string) =>
-        volumes.every(v => v[campo] === volumes[0][campo]) ? volumes[0][campo] : varios;
+    /** Volumes que não informam o campo são ignorados na comparação */
+    const comum = (campo: 'esp' | 'marca' | 'nVol', varios: string) => {
+        const valores = new Set(volumes.map(v => v[campo]).filter(Boolean));
+        return valores.size > 1 ? varios : [...valores][0];
+    };
 
     const peso = (campo: 'pesoB' | 'pesoL') => {
         let gramas = 0;
@@ -21,7 +24,7 @@ export function consolidarVolumes(volumes: Vol[]): Vol | undefined {
     };
 
     return {
-        qVol: volumes.reduce((total, v) => total + Number(v.qVol ?? 0), 0),
+        qVol: volumes.some(v => v.qVol != null) ? volumes.reduce((total, v) => total + Number(v.qVol ?? 0), 0) : undefined,
         esp: comum('esp', 'VARIAS'),
         marca: comum('marca', 'VARIAS'),
         nVol: comum('nVol', 'VARIOS'),
