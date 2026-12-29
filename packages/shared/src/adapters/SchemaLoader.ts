@@ -30,7 +30,10 @@ interface SchemaProps {
   [key: string]: string | undefined;
 }
 
-export const getSchema = (metodo: string) => {
+/**
+ * @param versaoNFSe - Versão do leiaute NFS-e ('1.01' ou '1.02'); padrão '1.02'
+ */
+export const getSchema = (metodo: string, versaoNFSe: string = '1.02') => {
   const pathSchemas = path.resolve(baseDir, dir);
 
   const schema: SchemaProps = {
@@ -45,10 +48,10 @@ export const getSchema = (metodo: string) => {
     NfeConsultaCadastro: `${pathSchemas}/consCad_v2.00.xsd`,
     CTeDistribuicaoDFe: `${pathSchemas}/cte/distDFeInt_v1.00.xsd`,
     // NFSe - Schemas da Nota Fiscal de Serviços Eletrônica
-    NFSe_Autorizacao: `${pathSchemas}/nfse/DPS_v1.01.xsd`,
-    NFSe_Consulta: `${pathSchemas}/nfse/NFSe_v1.01.xsd`,
-    NFSe_Distribuicao: `${pathSchemas}/nfse/NFSe_v1.01.xsd`,
-    NFSe_Eventos: `${pathSchemas}/nfse/pedRegEvento_v1.01.xsd`,
+    NFSe_Autorizacao: `${pathSchemas}/nfse/DPS_v${versaoNFSe}.xsd`,
+    NFSe_Consulta: `${pathSchemas}/nfse/NFSe_v${versaoNFSe}.xsd`,
+    NFSe_Distribuicao: `${pathSchemas}/nfse/NFSe_v${versaoNFSe}.xsd`,
+    NFSe_Eventos: `${pathSchemas}/nfse/pedRegEvento_v${versaoNFSe}.xsd`,
     NFSe_ParametrosMunicipais: undefined, // API REST - não usa XML schema
     // DCE - Declaração de Conteúdo eletrônica
     DCEAutorizacao: `${pathSchemas}/dce/dce/dce_v1.00.xsd`,

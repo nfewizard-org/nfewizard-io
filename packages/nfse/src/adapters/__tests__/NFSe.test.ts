@@ -147,14 +147,30 @@ describe('NFSe adapter', () => {
       },
       nfse: {
         ambiente: 2,
-        versao: '1.0.0',
       },
     } as any);
 
     expect(nfse.environment.config.nfe).toMatchObject({
       ambiente: 2,
-      versaoDF: '1.0.0',
+      versaoDF: '1.02',
     });
+    expect(nfse.environment.config.nfse.versao).toBe('1.02');
+  });
+
+  it("keeps nfse.versao '1.01' and treats any other value as the 1.02 layout", () => {
+    const build = (versao: string) => new NFSe({
+      dfe: {
+        pathCertificado: 'certificado.pfx',
+        senhaCertificado: '123456',
+        CPFCNPJ: '00000000000000',
+        UF: 'SP',
+      },
+      nfse: { ambiente: 2, versao },
+    } as any) as any;
+
+    expect(build('1.01').environment.config.nfse.versao).toBe('1.01');
+    // valor antigo da documentação (versão do aplicativo, não do leiaute)
+    expect(build('1.0.0').environment.config.nfse.versao).toBe('1.02');
   });
 
   it('does not leak axios config/request/response (e.g. TLS agent/cert) into the wrapped error', async () => {

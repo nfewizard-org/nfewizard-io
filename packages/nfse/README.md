@@ -123,7 +123,7 @@ const nfseWizard = new NFSe({
     },
     nfse: {
         ambiente: 2, // 1=Produção, 2=Homologação
-        versao: "1.00"
+        versao: "1.02" // leiaute da DPS (padrão "1.02"; "1.01" mantém o leiaute antigo)
     },
     lib: {
         connection: {

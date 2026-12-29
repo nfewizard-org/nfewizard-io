@@ -196,7 +196,7 @@ class NFSeAutorizacaoService extends BaseNFSe implements NFSeAutorizacaoServiceI
         return enderecoNormalizado;
     }
 
-    private normalizarServico(servico: any): any {
+    private normalizarServico(servico: any, versao: string): any {
         const servicoNormalizado: any = {
             locPrest: servico.locPrest,
             cServ: {
@@ -208,7 +208,10 @@ class NFSeAutorizacaoService extends BaseNFSe implements NFSeAutorizacaoServiceI
             servicoNormalizado.cServ.cTribMun = servico.cServ.cTribMun;
         }
 
-        servicoNormalizado.cServ.xDescServ = servico.cServ.xDescServ;
+        // No leiaute 1.02 o xDescServ passa para o fim do cServ
+        if (versao === '1.01') {
+            servicoNormalizado.cServ.xDescServ = servico.cServ.xDescServ;
+        }
 
         if (servico.cServ.cNBS) {
             servicoNormalizado.cServ.cNBS = servico.cServ.cNBS;
@@ -216,6 +219,10 @@ class NFSeAutorizacaoService extends BaseNFSe implements NFSeAutorizacaoServiceI
 
         if (servico.cServ.cIntContrib) {
             servicoNormalizado.cServ.cIntContrib = servico.cServ.cIntContrib;
+        }
+
+        if (versao !== '1.01') {
+            servicoNormalizado.cServ.xDescServ = servico.cServ.xDescServ;
         }
 
         if (servico.comExt) {
@@ -333,13 +340,7 @@ class NFSeAutorizacaoService extends BaseNFSe implements NFSeAutorizacaoServiceI
         ibscbsNormalizado.indDest = ibscbs.indDest;
 
         if (ibscbs.dest) {
-            ibscbsNormalizado.dest = {
-                ...ibscbs.dest,
-            };
-
-            if (ibscbs.dest.end) {
-                ibscbsNormalizado.dest.end = this.normalizarEndereco(ibscbs.dest.end);
-            }
+            ibscbsNormalizado.dest = this.normalizarPessoa(ibscbs.dest);
         }
 
         if (ibscbs.imovel) {
@@ -363,7 +364,126 @@ class NFSeAutorizacaoService extends BaseNFSe implements NFSeAutorizacaoServiceI
         return ibscbsNormalizado;
     }
 
-    private normalizarInfDps(infDps: any, ambiente: number): any {
+    private normalizarPessoa(pessoa: any): any {
+        const pessoaNormalizada: any = {
+            ...pessoa,
+        };
+
+        if (pessoa.end) {
+            pessoaNormalizada.end = this.normalizarEndereco(pessoa.end);
+        }
+
+        return pessoaNormalizada;
+    }
+
+    private normalizarAjusteBC(ajuste: any): any {
+        const ajusteNormalizado: any = {};
+
+        if (ajuste.pAjusteBCISSQN !== undefined) {
+            ajusteNormalizado.pAjusteBCISSQN = ajuste.pAjusteBCISSQN;
+        } else if (ajuste.vAjusteBCISSQN !== undefined) {
+            ajusteNormalizado.vAjusteBCISSQN = ajuste.vAjusteBCISSQN;
+        }
+
+        if (ajuste.documentos?.docAjusteBC?.length) {
+            ajusteNormalizado.documentos = {
+                docAjusteBC: ajuste.documentos.docAjusteBC.map((doc: any) => this.normalizarDocumentoAjusteBC(doc)),
+            };
+        }
+
+        if (ajuste.vAjusteBCIBSCBSComExt !== undefined) {
+            ajusteNormalizado.vAjusteBCIBSCBSComExt = ajuste.vAjusteBCIBSCBSComExt;
+        }
+
+        return ajusteNormalizado;
+    }
+
+    private normalizarDocumentoAjusteBC(doc: any): any {
+        const documentoNormalizado: any = {
+            tpAjusteBC: doc.tpAjusteBC,
+        };
+
+        for (const campo of ['xTpAjusteBC', 'vTotDoc', 'vAjusteAplic', 'dtEmiDoc', 'dtCompDoc']) {
+            if (doc[campo] !== undefined) {
+                documentoNormalizado[campo] = doc[campo];
+            }
+        }
+
+        if (doc.dFeNacional) {
+            documentoNormalizado.dFeNacional = doc.dFeNacional;
+        } else if (doc.docFiscalOutro) {
+            documentoNormalizado.docFiscalOutro = doc.docFiscalOutro;
+        } else if (doc.docOutro) {
+            documentoNormalizado.docOutro = doc.docOutro;
+        } else {
+            throw new Error('valores.vAjusteBC.documentos: cada documento precisa informar dFeNacional, docFiscalOutro ou docOutro.');
+        }
+
+        if (doc.fornec) {
+            documentoNormalizado.fornec = this.normalizarPessoa(doc.fornec);
+        }
+
+        return documentoNormalizado;
+    }
+
+    /**
+     * Grupo valores do infDPS no leiaute 1.02: vDedRed foi substituído por vAjusteBC (NT SE/CGNFS-e 009)
+     */
+    private normalizarValores(valores: any): any {
+        if (valores.vDedRed) {
+            throw new Error('valores.vDedRed não existe no leiaute 1.02 (NT SE/CGNFS-e 009): informe a dedução/redução em valores.vAjusteBC.');
+        }
+
+        const valoresNormalizados: any = {
+            vServPrest: valores.vServPrest,
+        };
+
+        if (valores.vDescCondIncond) {
+            valoresNormalizados.vDescCondIncond = valores.vDescCondIncond;
+        }
+
+        if (valores.vAjusteBC) {
+            valoresNormalizados.vAjusteBC = this.normalizarAjusteBC(valores.vAjusteBC);
+        }
+
+        if (valores.trib) {
+            valoresNormalizados.trib = valores.trib;
+        }
+
+        return valoresNormalizados;
+    }
+
+    /**
+     * Grupo IBSCBS no leiaute 1.02 (NT SE/CGNFS-e 009): finNFSe, indDest e dest
+     * vão para o infDPS, CST/cClassTrib sobem de gIBSCBS para trib e o
+     * gReeRepRes deixa de existir (os documentos vão para valores.vAjusteBC).
+     */
+    private normalizarIBSCBSLeiaute102(ibscbs: any): any {
+        if (ibscbs.valores?.gReeRepRes) {
+            throw new Error('IBSCBS.valores.gReeRepRes não existe no leiaute 1.02 (NT SE/CGNFS-e 009): informe os documentos em valores.vAjusteBC.documentos.');
+        }
+
+        const ibscbsNormalizado: any = {};
+
+        for (const campo of ['indFinal', 'cIndOp', 'tpOper', 'gRefNFSe', 'tpEnteGov', 'imovel', 'bensMoveis', 'condominios']) {
+            if (ibscbs[campo] !== undefined) {
+                ibscbsNormalizado[campo] = ibscbs[campo];
+            }
+        }
+
+        const { CST, cClassTrib, ...gIBSCBS } = this.normalizarSituacaoTributariaIBSCBS(ibscbs.valores.trib.gIBSCBS);
+        const trib: any = { CST, cClassTrib };
+
+        if (Object.keys(gIBSCBS).length > 0) {
+            trib.gIBSCBS = gIBSCBS;
+        }
+
+        ibscbsNormalizado.valores = { trib };
+
+        return ibscbsNormalizado;
+    }
+
+    private normalizarInfDps(infDps: any, ambiente: number, versao: string): any {
         const dhEmi = this.formatarDataHoraBrasilia(infDps.dhEmi);
         const dCompet = this.formatarDataCompetencia(infDps.dCompet);
 
@@ -385,6 +505,17 @@ class NFSeAutorizacaoService extends BaseNFSe implements NFSeAutorizacaoServiceI
             infDpsNormalizado.cMotivoEmisTI = infDps.cMotivoEmisTI;
         }
 
+        // finNFSe, indDest e dest ficavam no IBSCBS até o leiaute 1.01 e estão no infDPS a partir do 1.02.
+        // Aceita os dois lugares na entrada, para quem já monta o objeto no formato antigo.
+        const leiaute102 = versao !== '1.01';
+        const finNFSe = infDps.finNFSe ?? infDps.IBSCBS?.finNFSe ?? 0;
+        const indDest = infDps.indDest ?? infDps.IBSCBS?.indDest ?? 0;
+        const dest = infDps.dest ?? infDps.IBSCBS?.dest;
+
+        if (leiaute102) {
+            infDpsNormalizado.finNFSe = finNFSe;
+        }
+
         if (infDps.chNFSeRej) {
             infDpsNormalizado.chNFSeRej = infDps.chNFSeRej;
         }
@@ -404,30 +535,28 @@ class NFSeAutorizacaoService extends BaseNFSe implements NFSeAutorizacaoServiceI
         }
 
         if (infDps.toma) {
-            infDpsNormalizado.toma = {
-                ...infDps.toma,
-            };
+            infDpsNormalizado.toma = this.normalizarPessoa(infDps.toma);
+        }
 
-            if (infDps.toma.end) {
-                infDpsNormalizado.toma.end = this.normalizarEndereco(infDps.toma.end);
+        if (leiaute102) {
+            infDpsNormalizado.indDest = indDest;
+
+            if (dest) {
+                infDpsNormalizado.dest = this.normalizarPessoa(dest);
             }
         }
 
         if (infDps.interm) {
-            infDpsNormalizado.interm = {
-                ...infDps.interm,
-            };
-
-            if (infDps.interm.end) {
-                infDpsNormalizado.interm.end = this.normalizarEndereco(infDps.interm.end);
-            }
+            infDpsNormalizado.interm = this.normalizarPessoa(infDps.interm);
         }
 
-        infDpsNormalizado.serv = this.normalizarServico(infDps.serv);
-        infDpsNormalizado.valores = infDps.valores;
+        infDpsNormalizado.serv = this.normalizarServico(infDps.serv, versao);
+        infDpsNormalizado.valores = leiaute102 ? this.normalizarValores(infDps.valores) : infDps.valores;
 
         if (infDps.IBSCBS) {
-            infDpsNormalizado.IBSCBS = this.normalizarIBSCBS(infDps.IBSCBS);
+            infDpsNormalizado.IBSCBS = leiaute102
+                ? this.normalizarIBSCBSLeiaute102(infDps.IBSCBS)
+                : this.normalizarIBSCBS({ ...infDps.IBSCBS, finNFSe, indDest, dest });
         }
 
         return infDpsNormalizado;
@@ -439,19 +568,20 @@ class NFSeAutorizacaoService extends BaseNFSe implements NFSeAutorizacaoServiceI
     private gerarXmlDPS(dps: LayoutDPS): string {
         const config = this.environment.getConfig() as unknown as NFSeConfig;
         const ambiente = config.nfse.ambiente || 2;
+        const versao = this.getVersaoLeiaute();
 
         // Gera o ID do DPS se não foi fornecido
         const idDPS = dps.infDps.Id || this.gerarIdDPS(dps);
 
         // Monta o objeto XML com a estrutura correta e com a ordem exigida pelo schema.
-        const infDPSObject: any = this.normalizarInfDps(dps.infDps, ambiente);
+        const infDPSObject: any = this.normalizarInfDps(dps.infDps, ambiente, versao);
         infDPSObject.$ = {
             Id: idDPS
         };
 
         const dpsObject = {
             $: {
-                versao: '1.01',
+                versao,
                 xmlns: 'http://www.sped.fazenda.gov.br/nfse'
             },
             infDPS: infDPSObject  // Nome exato conforme schema: infDPS (maiúsculas)

@@ -105,7 +105,7 @@ class NFSeEventosService extends BaseNFSe implements NFSeEventosServiceImpl {
         // Então passamos apenas o conteúdo interno com os atributos
         const pedRegEventoObject: any = {
             $: {
-                versao: '1.01',
+                versao: this.getVersaoLeiaute(),
                 xmlns: 'http://www.sped.fazenda.gov.br/nfse'
             },
             infPedReg: infPedRegObj
