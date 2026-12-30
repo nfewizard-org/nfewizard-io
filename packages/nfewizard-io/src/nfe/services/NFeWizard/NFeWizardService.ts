@@ -42,6 +42,10 @@ import { NFEDesconhecimentoDaOperacao } from '../../operations/NFERecepcaoEvento
 import { NFEVinculacaoPagamento } from '../../operations/NFERecepcaoEvento/NFEVinculacaoPagamento.js';
 import { NFEAtualizacaoDataPrevisaoEntrega } from '../../operations/NFERecepcaoEvento/NFEAtualizacaoDataPrevisaoEntrega.js';
 import { NFECancelamentoEvento } from '../../operations/NFERecepcaoEvento/NFECancelamentoEvento.js';
+import { NFEApropriacaoCreditoCBSDevolucao } from '../../operations/NFERecepcaoEvento/NFEApropriacaoCreditoCBSDevolucao.js';
+import { NFEAceiteCreditoNotaDebito } from '../../operations/NFERecepcaoEvento/NFEAceiteCreditoNotaDebito.js';
+import { NFEApresentacaoDesembaracoAreaIncentivada } from '../../operations/NFERecepcaoEvento/NFEApresentacaoDesembaracoAreaIncentivada.js';
+import { NFEConclusaoDesembaracoAreaIncentivada } from '../../operations/NFERecepcaoEvento/NFEConclusaoDesembaracoAreaIncentivada.js';
 import { NFEAutorizacaoService } from '../NFEAutorizacao/NFEAutorizacaoService.js';
 import {
     Cancelamento,
@@ -62,7 +66,11 @@ import {
     NFe,
     OperacaoNaoRealizada,
     VinculacaoPagamento,
-    AtualizacaoDataPrevisaoEntrega
+    AtualizacaoDataPrevisaoEntrega,
+    ApropriacaoCreditoCBSDevolucao,
+    AceiteCreditoNotaDebito,
+    ApresentacaoDesembaracoAreaIncentivada,
+    ConclusaoDesembaracoAreaIncentivada
 } from '@nfewizard/types/nfe';
 import { NFeWizardProps } from '@nfewizard/types/shared';
 import { NFEconsultaProtocoloService } from '../NFEConsultaProtocolo/NFEconsultaProtocoloService.js';
@@ -80,6 +88,10 @@ import { NFEOperacaoNaoRealizadaService } from '../NFERecepcaoEvento/NFEOperacao
 import { NFEVinculacaoPagamentoService } from '../NFERecepcaoEvento/NFEVinculacaoPagamentoService.js';
 import { NFEAtualizacaoDataPrevisaoEntregaService } from '../NFERecepcaoEvento/NFEAtualizacaoDataPrevisaoEntregaService.js';
 import { NFECancelamentoEventoService } from '../NFERecepcaoEvento/NFECancelamentoEventoService.js';
+import { NFEApropriacaoCreditoCBSDevolucaoService } from '../NFERecepcaoEvento/NFEApropriacaoCreditoCBSDevolucaoService.js';
+import { NFEAceiteCreditoNotaDebitoService } from '../NFERecepcaoEvento/NFEAceiteCreditoNotaDebitoService.js';
+import { NFEApresentacaoDesembaracoAreaIncentivadaService } from '../NFERecepcaoEvento/NFEApresentacaoDesembaracoAreaIncentivadaService.js';
+import { NFEConclusaoDesembaracoAreaIncentivadaService } from '../NFERecepcaoEvento/NFEConclusaoDesembaracoAreaIncentivadaService.js';
 import { NFEAutorizacao } from '../../operations/NFEAutorizacao/NFEAutorizacao.js';
 import { NFEDistribuicaoDFeService } from '../NFEDistribuicaoDFe/NFEDistribuicaoDFeService.js';
 import { NFEDistribuicaoDFePorUltNSUService } from '../NFEDistribuicaoDFe/NFEDistribuicaoDFePorUltNSU.js';
@@ -388,6 +400,70 @@ class NFeWizardService implements NFeWizardServiceImpl {
         }
     }
 
+    async NFE_ApropriacaoCreditoCBSDevolucao(evento: ApropriacaoCreditoCBSDevolucao) {
+        try {
+            const nfeApropriacaoCreditoCBSDevolucaoService = new NFEApropriacaoCreditoCBSDevolucaoService(this.environment, this.utility, this.xmlBuilder, this.axios, this.saveFiles, this.gerarConsulta);
+            const nfeApropriacaoCreditoCBSDevolucao = new NFEApropriacaoCreditoCBSDevolucao(nfeApropriacaoCreditoCBSDevolucaoService);
+            const response = await nfeApropriacaoCreditoCBSDevolucao.Exec(evento);
+
+            console.log('Retorno NFE_ApropriacaoCreditoCBSDevolucao');
+            console.table(response.xMotivos);
+            console.log('===================================');
+
+            return response.response
+        } catch (error: any) {
+            logger.error(``, error, { context: 'NFE_ApropriacaoCreditoCBSDevolucao', });
+            throw new Error(`NFE_ApropriacaoCreditoCBSDevolucao: ${error.message}`)
+        }
+    }
+    async NFE_AceiteCreditoNotaDebito(evento: AceiteCreditoNotaDebito) {
+        try {
+            const nfeAceiteCreditoNotaDebitoService = new NFEAceiteCreditoNotaDebitoService(this.environment, this.utility, this.xmlBuilder, this.axios, this.saveFiles, this.gerarConsulta);
+            const nfeAceiteCreditoNotaDebito = new NFEAceiteCreditoNotaDebito(nfeAceiteCreditoNotaDebitoService);
+            const response = await nfeAceiteCreditoNotaDebito.Exec(evento);
+
+            console.log('Retorno NFE_AceiteCreditoNotaDebito');
+            console.table(response.xMotivos);
+            console.log('===================================');
+
+            return response.response
+        } catch (error: any) {
+            logger.error(``, error, { context: 'NFE_AceiteCreditoNotaDebito', });
+            throw new Error(`NFE_AceiteCreditoNotaDebito: ${error.message}`)
+        }
+    }
+    async NFE_ApresentacaoDesembaracoAreaIncentivada(evento: ApresentacaoDesembaracoAreaIncentivada) {
+        try {
+            const nfeApresentacaoDesembaracoAreaIncentivadaService = new NFEApresentacaoDesembaracoAreaIncentivadaService(this.environment, this.utility, this.xmlBuilder, this.axios, this.saveFiles, this.gerarConsulta);
+            const nfeApresentacaoDesembaracoAreaIncentivada = new NFEApresentacaoDesembaracoAreaIncentivada(nfeApresentacaoDesembaracoAreaIncentivadaService);
+            const response = await nfeApresentacaoDesembaracoAreaIncentivada.Exec(evento);
+
+            console.log('Retorno NFE_ApresentacaoDesembaracoAreaIncentivada');
+            console.table(response.xMotivos);
+            console.log('===================================');
+
+            return response.response
+        } catch (error: any) {
+            logger.error(``, error, { context: 'NFE_ApresentacaoDesembaracoAreaIncentivada', });
+            throw new Error(`NFE_ApresentacaoDesembaracoAreaIncentivada: ${error.message}`)
+        }
+    }
+    async NFE_ConclusaoDesembaracoAreaIncentivada(evento: ConclusaoDesembaracoAreaIncentivada) {
+        try {
+            const nfeConclusaoDesembaracoAreaIncentivadaService = new NFEConclusaoDesembaracoAreaIncentivadaService(this.environment, this.utility, this.xmlBuilder, this.axios, this.saveFiles, this.gerarConsulta);
+            const nfeConclusaoDesembaracoAreaIncentivada = new NFEConclusaoDesembaracoAreaIncentivada(nfeConclusaoDesembaracoAreaIncentivadaService);
+            const response = await nfeConclusaoDesembaracoAreaIncentivada.Exec(evento);
+
+            console.log('Retorno NFE_ConclusaoDesembaracoAreaIncentivada');
+            console.table(response.xMotivos);
+            console.log('===================================');
+
+            return response.response
+        } catch (error: any) {
+            logger.error(``, error, { context: 'NFE_ConclusaoDesembaracoAreaIncentivada', });
+            throw new Error(`NFE_ConclusaoDesembaracoAreaIncentivada: ${error.message}`)
+        }
+    }
     /**
      * Distribuição DFe
      */

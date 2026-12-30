@@ -40,7 +40,11 @@ import {
     EmailParams,
     VinculacaoPagamento,
     AtualizacaoDataPrevisaoEntrega,
-    CancelamentoEvento
+    CancelamentoEvento,
+    ApropriacaoCreditoCBSDevolucao,
+    AceiteCreditoNotaDebito,
+    ApresentacaoDesembaracoAreaIncentivada,
+    ConclusaoDesembaracoAreaIncentivada
 } from '../nfe/index.js';
 
 /**
@@ -102,6 +106,10 @@ export interface NFeWizardImpl {
     NFE_VinculacaoPagamento(evento: VinculacaoPagamento): Promise<GenericObject[]>;
     NFE_AtualizacaoDataPrevisaoEntrega(evento: AtualizacaoDataPrevisaoEntrega): Promise<GenericObject[]>;
     NFE_CancelamentoEvento(evento: CancelamentoEvento): Promise<GenericObject[]>;
+    NFE_ApropriacaoCreditoCBSDevolucao(evento: ApropriacaoCreditoCBSDevolucao): Promise<GenericObject[]>;
+    NFE_AceiteCreditoNotaDebito(evento: AceiteCreditoNotaDebito): Promise<GenericObject[]>;
+    NFE_ApresentacaoDesembaracoAreaIncentivada(evento: ApresentacaoDesembaracoAreaIncentivada): Promise<GenericObject[]>;
+    NFE_ConclusaoDesembaracoAreaIncentivada(evento: ConclusaoDesembaracoAreaIncentivada): Promise<GenericObject[]>;
     NFE_DistribuicaoDFe(data: ConsultaNFe): Promise<GenericObject>;
     NFE_DistribuicaoDFePorUltNSU(data: DFePorUltimoNSU): Promise<GenericObject>;
     NFE_DistribuicaoDFePorNSU(data: DFePorNSU): Promise<GenericObject>;
