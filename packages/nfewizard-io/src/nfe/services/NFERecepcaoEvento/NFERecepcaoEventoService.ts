@@ -15,14 +15,20 @@
  * along with NFeWizard-io. If not, see <https://www.gnu.org/licenses/>.
  */
 import { AxiosInstance, AxiosResponse } from 'axios';
-import { Environment, Utility, XmlBuilder, BaseNFE, formatarDetEventoVinculacaoPagamento } from '@nfewizard/shared';
+import { Environment, Utility, XmlBuilder, BaseNFE, formatarDetEventoVinculacaoPagamento, formatarDetEventoApropriacaoCreditoCBS } from '@nfewizard/shared';
 import { EventoNFe, GenericObject, TipoEvento } from '@nfewizard/types/nfe';
 import { GerarConsultaImpl, NFERecepcaoEventoServiceImpl, SaveFilesImpl } from '@nfewizard/types/shared';
 import { logger } from '@nfewizard/shared';
 import { Agent } from 'http';
 
-/** Eventos autorizados exclusivamente na SVRS (NT 2025.002-RTC, item 8): 112150 - Atualização da Data de Previsão de Entrega */
-const EVENTOS_SVRS = ['112150'];
+/** Eventos autorizados exclusivamente na SVRS: 112150 (NT 2025.002-RTC, item 8) e, da NT 2026.011 onda 1, 211134, 412150 e 412154 */
+const EVENTOS_SVRS = ['112150', '211134', '412150', '412154'];
+
+/** Eventos autorizados no Ambiente Nacional: manifestações/EPEC e, da NT 2026.011 onda 1, o 211122 (único evento RTC fora da SVRS) */
+const EVENTOS_AMBIENTE_NACIONAL = ['210210', '210200', '210220', '210240', '110140', '211122'];
+
+/** Código que decide o autorizador: no cancelamento (110001), o do evento cancelado (tpEventoAut) — cancelar 211122 vai ao Ambiente Nacional, cancelar 412150/412154 vai à SVRS (regra P23-10, NT 2026.011 v1.01; 211134 não é cancelável) */
+const codigoRoteamento = (event: TipoEvento) => event.tpEvento === '110001' ? ((event as any).detEvento?.tpEventoAut ?? event.tpEvento) : event.tpEvento;
 
 export class NFERecepcaoEventoService extends BaseNFE implements NFERecepcaoEventoServiceImpl {
     tpEvento: string;
@@ -85,22 +91,7 @@ export class NFERecepcaoEventoService extends BaseNFE implements NFERecepcaoEven
      * Verifica se o evento será disparado para o ambiente nacional ou para o estado pré-definido
      */
     private isAmbienteNacional(tpEvento: string) {
-        switch (tpEvento) {
-            case '210210':
-                return true;
-            case '210200':
-                return true;
-            case '210220':
-                return true;
-            case '210240':
-                return true;
-            case '110140':
-                return true;
-            case '110110':
-                return false;
-            default:
-                return false;
-        }
+        return EVENTOS_AMBIENTE_NACIONAL.includes(tpEvento);
     }
 
     /**
@@ -128,6 +119,14 @@ export class NFERecepcaoEventoService extends BaseNFE implements NFERecepcaoEven
                 return 'Cancelamento de Evento';
             case '112150':
                 return 'Atualização da Data de Previsão de Entrega';
+            case '211122':
+                return 'Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027';
+            case '211134':
+                return 'Aceite de crédito na apuração por emissão de nota de débito';
+            case '412150':
+                return 'Apresentação para Desembaraço Fiscal em área incentivada';
+            case '412154':
+                return 'Conclusão do Desembaraço Fiscal em área incentivada';
             default:
                 return 'Desconhecido';
         }
@@ -137,10 +136,10 @@ export class NFERecepcaoEventoService extends BaseNFE implements NFERecepcaoEven
         logger.info('Dividindo eventos por ambiente', {
             context: 'NFERecepcaoEventoService',
         });
-        const nacional = evento.filter(event => ['210210', '210200', '210220', '210240', '110140'].includes(event.tpEvento));
-        // Eventos da NT 2025.002-RTC autorizados exclusivamente na SVRS (não na SEFAZ da UF autorizadora)
-        const svrs = evento.filter(event => EVENTOS_SVRS.includes(event.tpEvento));
-        const regional = evento.filter(event => !['210210', '210200', '210220', '210240', '110140', ...EVENTOS_SVRS].includes(event.tpEvento));
+        const nacional = evento.filter(event => EVENTOS_AMBIENTE_NACIONAL.includes(codigoRoteamento(event)));
+        // Eventos RTC autorizados exclusivamente na SVRS (não na SEFAZ da UF autorizadora)
+        const svrs = evento.filter(event => EVENTOS_SVRS.includes(codigoRoteamento(event)));
+        const regional = evento.filter(event => ![...EVENTOS_AMBIENTE_NACIONAL, ...EVENTOS_SVRS].includes(codigoRoteamento(event)));
 
         return { nacional, regional, svrs };
     }
@@ -195,7 +194,7 @@ export class NFERecepcaoEventoService extends BaseNFE implements NFERecepcaoEven
                         $: {
                             versao: "1.00",
                         },
-                        ...(tpEvento === '110300' ? formatarDetEventoVinculacaoPagamento(detEvento) : detEvento),
+                        ...(tpEvento === '110300' ? formatarDetEventoVinculacaoPagamento(detEvento) : tpEvento === '211122' ? formatarDetEventoApropriacaoCreditoCBS(detEvento) : detEvento),
                     },
                 }
             }

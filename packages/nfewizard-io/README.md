@@ -415,6 +415,40 @@ await nfeWizard.NFE_AtualizacaoDataPrevisaoEntrega({
 - O `e112150_v1.00.xsd` é o oficial do Pacote de Liberação 010i v1.02.
 - Na emissão, `ide.dPrevEntrega` já existe nos tipos. As rejeições B10a-10 a B10a-50 (por exemplo, proibido na NFC-e e com `modFrete` 1, 4 ou 9) são aplicadas pela SEFAZ.
 
+### NT 2026.011 — Eventos RTC, onda 1 (211122, 211134, 412150 e 412154)
+
+A NT 2026.011 v1.01 (dezembro/2026; a v1.01 ajustou as regras 2P21-70 e P23-10) consolida os eventos RTC da Reforma Tributária. A **onda 1** entra em homologação em 11/01/2027 e em produção em **18/01/2027**, só para a NF-e modelo 55 (na NFC-e, rejeição 491). A lib ganha os quatro eventos, também aceitos pelo `NFE_RecepcaoEvento` genérico, e a NT orienta enviar **1 evento RTC por requisição** (sem lote):
+
+| Evento | Método | Autor | Autorizador |
+|--------|--------|-------|-------------|
+| 211122 — Apropriação de Crédito de CBS (devolução de venda anterior a março/2027 — regra 2P21-70 v1.01) | `NFE_ApropriacaoCreditoCBSDevolucao` | Emitente (tpNF=0) ou destinatário (tpNF=1) | **Ambiente Nacional** |
+| 211134 — Aceite de crédito na apuração por emissão de nota de débito | `NFE_AceiteCreditoNotaDebito` | Destinatário | SVRS |
+| 412150 — Apresentação para Desembaraço Fiscal em área incentivada | `NFE_ApresentacaoDesembaracoAreaIncentivada` | Fisco (AC, AM, AP, RO, RR) | SVRS |
+| 412154 — Conclusão do Desembaraço Fiscal em área incentivada | `NFE_ConclusaoDesembaracoAreaIncentivada` | Fisco (AC, AM, AP, RO, RR) | SVRS |
+
+**Roteamento:** o 211122 é o único evento RTC autorizado no Ambiente Nacional (a lib envia com órgão 91); os demais vão ao Registro de Eventos da SVRS, não à SEFAZ da UF da nota — inclusive quando misturados com eventos da UF no mesmo `NFE_RecepcaoEvento`.
+
+```typescript
+await nfeWizard.NFE_ApropriacaoCreditoCBSDevolucao({
+    idLote: 1,
+    evento: [{
+        cOrgao: 41, tpAmb: 2, CNPJ: '12345678000195', chNFe: '41261112345678000195550010000034041833418270',
+        dhEvento: '2027-01-18T10:00:00-03:00', tpEvento: '211122', nSeqEvento: 1, verEvento: '1.00',
+        detEvento: {
+            descEvento: 'Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027',
+            cOrgaoAutor: 41, tpAutor: 1, verAplic: '1.0.0',
+            gCreditoCBS: [{ nItem: 1, vCredCBS: '10.50' }],
+        },
+    }],
+});
+```
+
+- No 211122, `nItem` é atributo do `gCreditoCBS` no XML: informe como campo comum que a lib grava como atributo. Só pode haver um 211122 ativo por NF-e (rejeição 825); para corrigir, cancele com o 110001 e reenvie. A nota referenciada na devolução/recusa deve ser anterior a março/2027 (ano-mês ≥ 2027-03, rejeição 1361); o `descEvento` literal da NT mantém “janeiro/2027”. O cancelamento do 211122 também vai ao Ambiente Nacional e o dos 412150/412154 à SVRS (regra P23-10 v1.01); o 211134 não é cancelável.
+- No 211134, `tpAutor` é sempre `2` e `indAceitacao` é `0` (não aceite) ou `1` (aceite). Evento substitutivo, não passível de cancelamento.
+- Os 412150/412154 são eventos do **Fisco** (`tpAutor` 5), gerados só pelas UF de área incentivada com certificado autorizado (rejeições 1366/1367); `xObs` é opcional (1 a 255 caracteres). Contribuinte não os emite — estão tipados para integradores do Fisco e para leitura completa do catálogo.
+- Os `e211122/e211134/e412150/e412154_v1.00.xsd` foram montados a partir do leiaute da NT, no padrão dos demais schemas da lib, até a conferência com os arquivos oficiais do Pacote de Liberação nº 010i (NT 2025.002 v1.60 + NT 2026.011 v1.00). O `e110001_v1.00.xsd` atual ainda não enumera 211122/412150/412154 em `tpEventoAut`.
+- Fora desta fatia: os eventos da onda 2 (homologação 08/03/2027, produção 05/04/2027) e as atualizações de campos/RV dos eventos existentes.
+
 ### NT 2025.002-RTC v1.60 — novos campos da NF-e e da NFC-e
 
 Os schemas passam para o Pacote de Liberação 010i v1.02. Os campos novos são tipados em `@nfewizard/types` e a lib os coloca na posição do leiaute.

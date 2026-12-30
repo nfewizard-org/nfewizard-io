@@ -15,7 +15,7 @@
  * along with NFeWizard-io. If not, see <https://www.gnu.org/licenses/>.
  */
 
-export type TipoEvento = EventoCienciaDaOperacao | EventoCartaDeCorrecao | EventoCancelamento | EventoConfirmacaoDaOperacao | EventoEPEC | EventoOperacaoNaoRealizada | EventoDesconhecimentoDaOperacao | EventoVinculacaoPagamento | EventoAtualizacaoDataPrevisaoEntrega | EventoCancelamentoEvento
+export type TipoEvento = EventoCienciaDaOperacao | EventoCartaDeCorrecao | EventoCancelamento | EventoConfirmacaoDaOperacao | EventoEPEC | EventoOperacaoNaoRealizada | EventoDesconhecimentoDaOperacao | EventoVinculacaoPagamento | EventoAtualizacaoDataPrevisaoEntrega | EventoCancelamentoEvento | EventoApropriacaoCreditoCBSDevolucao | EventoAceiteCreditoNotaDebito | EventoApresentacaoDesembaracoAreaIncentivada | EventoConclusaoDesembaracoAreaIncentivada
 
 export interface EventoNFe {
     /**
@@ -880,4 +880,348 @@ export interface CancelamentoEvento {
      * @param {EventoCancelamentoEvento} evento - Máximo de 20 eventos por lote
      */
     evento: EventoCancelamentoEvento[]
+}
+
+/**
+ * Crédito de CBS por item no evento 211122 (NT 2026.011, onda 1).
+ * nItem é atributo de gCreditoCBS no XML: informe-o como campo comum que a lib o grava como atributo.
+ */
+export interface CreditoCBSDevolucaoNFe {
+    /**
+     * @param {number} nItem - Corresponde ao atributo "nItem" do elemento "det" da NF-e (1 a 990, sem repetir)
+     */
+    nItem: number;
+    /**
+     * @param {string} vCredCBS - Valor do crédito de CBS a apropriar, correspondente ao PIS/COFINS que incidiu sobre o item devolvido (13v2)
+     */
+    vCredCBS: string;
+}
+
+/**
+ * Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução (211122)
+ * - NT 2026.011 v1.01, onda 1 (produção 18/01/2027). Pela regra 2P21-70 (v1.01), a NF-e/NFC-e
+ * referenciada na devolução/recusa deve ser anterior a março/2027 (ano-mês >= 2027-03 rejeita,
+ * rejeição 1361); o descEvento literal da NT mantém "vendas anteriores a janeiro/2027". NF-e
+ * modelo 55 (na NFC-e, rejeição 491), Ambiente Nacional (cOrgao 91). Autor: emitente (tpNF=0)
+ * ou destinatário (tpNF=1). Não incremental, cancelável (110001, também no AN; regra P23-10
+ * v1.01) e só pode haver um ativo por NF-e (rejeição 825).
+ */
+interface EventoApropriacaoCreditoCBSDevolucao {
+    /**
+     * @param {number} cOrgao - Código da UF do autor do evento (a lib envia ao Ambiente Nacional, órgão 91)
+     */
+    cOrgao: number;
+    /**
+     * @param {number} tpAmb - Identificação do Ambiente: 1- Produção; 2- Homologação;
+     */
+    tpAmb: number;
+    /**
+     * @param {string} CNPJ - CNPJ do autor do evento
+     */
+    CNPJ?: string;
+    /**
+     * @param {string} CPF - CPF do autor do evento
+     */
+    CPF?: string;
+    /**
+     * @param {string} chNFe - Chave de Acesso da NF-e de devolução/recusa à qual o evento será vinculado
+     */
+    chNFe: string;
+    /**
+     * @param {string} dhEvento - Data e hora do evento no formato AAAA-MM-DD-Thh:mm:ssTZD (UTC)
+     */
+    dhEvento: string;
+    /**
+     * @param {string} tpEvento - 211122 Solicitação de Apropriação de Crédito de CBS (devolução de venda anterior a março/2027, regra 2P21-70 v1.01)
+     */
+    tpEvento: '211122';
+    /**
+     * @param {number} nSeqEvento - Sequencial do evento para o mesmo tipo de evento
+     */
+    nSeqEvento: number;
+    /**
+     * @param {string} verEvento - Versão do grupo de detalhe do evento ("1.00").
+     */
+    verEvento: string;
+    /**
+     * @param {any} detEvento - Detalhes do evento (schema e211122_v1.00.xsd).
+     */
+    detEvento: {
+        /**
+         * @param {string} descEvento - Literal da NT 2026.011
+         */
+        descEvento: 'Solicitação de Apropriação de Crédito de CBS relativo a bens recebidos em devolução de vendas anteriores a janeiro/2027';
+        /**
+         * @param {number} cOrgaoAutor - Código da UF do autor do evento
+         */
+        cOrgaoAutor: number;
+        /**
+         * @param {number} tpAutor - 1=Empresa Emitente (tpNF=0) ou 2=Empresa destinatária (tpNF=1); incompatível com o tpNF gera a rejeição 1347
+         */
+        tpAutor: 1 | 2;
+        /**
+         * @param {string} verAplic - Versão do aplicativo do autor do evento (1 a 20 caracteres)
+         */
+        verAplic: string;
+        /**
+         * @param {CreditoCBSDevolucaoNFe[]} gCreditoCBS - Crédito de CBS por item (1 a 990 ocorrências)
+         */
+        gCreditoCBS: CreditoCBSDevolucaoNFe[];
+    };
+}
+
+export interface ApropriacaoCreditoCBSDevolucao {
+    /**
+     * @param {number} idLote - Identificador de controle do Lote de envio do Evento. A NT 2026.011 orienta enviar 1 evento RTC por requisição.
+     */
+    idLote: number;
+    /**
+     * @param {EventoApropriacaoCreditoCBSDevolucao[]} evento - Eventos 211122 (modelo 55)
+     */
+    evento: EventoApropriacaoCreditoCBSDevolucao[]
+}
+
+/**
+ * Aceite de crédito na apuração por emissão de nota de débito (211134) - NT 2026.011 v1.01,
+ * onda 1 (produção 18/01/2027). NF-e modelo 55, autor destinatário (o fornecedor que recebe
+ * o crédito lançado pela nota de débito do adquirente, exigido no tipo "09-Retorno por recusa
+ * parcial"). Autorizado na SVRS: a lib roteia sozinha. Substitutivo, não passível de cancelamento.
+ */
+interface EventoAceiteCreditoNotaDebito {
+    /**
+     * @param {number} cOrgao - Código da UF do autor do evento
+     */
+    cOrgao: number;
+    /**
+     * @param {number} tpAmb - Identificação do Ambiente: 1- Produção; 2- Homologação;
+     */
+    tpAmb: number;
+    /**
+     * @param {string} CNPJ - CNPJ do destinatário (autor do evento)
+     */
+    CNPJ?: string;
+    /**
+     * @param {string} CPF - CPF do destinatário (autor do evento)
+     */
+    CPF?: string;
+    /**
+     * @param {string} chNFe - Chave de Acesso da NF-e de débito à qual o evento será vinculado
+     */
+    chNFe: string;
+    /**
+     * @param {string} dhEvento - Data e hora do evento no formato AAAA-MM-DD-Thh:mm:ssTZD (UTC)
+     */
+    dhEvento: string;
+    /**
+     * @param {string} tpEvento - 211134 Aceite de crédito na apuração por emissão de nota de débito
+     */
+    tpEvento: '211134';
+    /**
+     * @param {number} nSeqEvento - Sequencial do evento para o mesmo tipo de evento
+     */
+    nSeqEvento: number;
+    /**
+     * @param {string} verEvento - Versão do grupo de detalhe do evento ("1.00").
+     */
+    verEvento: string;
+    /**
+     * @param {any} detEvento - Detalhes do evento (schema e211134_v1.00.xsd).
+     */
+    detEvento: {
+        /**
+         * @param {string} descEvento - "Aceite de crédito na apuração por emissão de nota de débito"
+         */
+        descEvento: 'Aceite de crédito na apuração por emissão de nota de débito';
+        /**
+         * @param {number} cOrgaoAutor - Código da UF do autor do evento
+         */
+        cOrgaoAutor: number;
+        /**
+         * @param {number} tpAutor - Informar 2=Empresa destinatária
+         */
+        tpAutor: 2;
+        /**
+         * @param {string} verAplic - Versão do aplicativo do autor do evento (1 a 20 caracteres)
+         */
+        verAplic: string;
+        /**
+         * @param {number} indAceitacao - 0=Não aceite; 1=Aceite dos valores da nota de débito
+         */
+        indAceitacao: 0 | 1;
+    };
+}
+
+export interface AceiteCreditoNotaDebito {
+    /**
+     * @param {number} idLote - Identificador de controle do Lote de envio do Evento. A NT 2026.011 orienta enviar 1 evento RTC por requisição.
+     */
+    idLote: number;
+    /**
+     * @param {EventoAceiteCreditoNotaDebito[]} evento - Eventos 211134 (modelo 55)
+     */
+    evento: EventoAceiteCreditoNotaDebito[]
+}
+
+/**
+ * Apresentação para Desembaraço Fiscal em área incentivada (412150) - NT 2026.011 v1.01,
+ * onda 1 (produção 18/01/2027). NF-e modelo 55, autor Fisco (tpAutor=5), gerado somente
+ * pelas UF AC, AM, AP, RO e RR (UF de destino da nota), com certificado autorizado para o
+ * cOrgaoAutor (rejeições 1366/1367). Autorizado na SVRS: a lib roteia sozinha. Passível de
+ * cancelamento, mas só pode existir um evento deste tipo por NF-e, cancelado ou não (825).
+ */
+interface EventoApresentacaoDesembaracoAreaIncentivada {
+    /**
+     * @param {number} cOrgao - Código da UF do Fisco autor do evento (12-AC, 13-AM, 16-AP, 11-RO ou 14-RR)
+     */
+    cOrgao: number;
+    /**
+     * @param {number} tpAmb - Identificação do Ambiente: 1- Produção; 2- Homologação;
+     */
+    tpAmb: number;
+    /**
+     * @param {string} CNPJ - CNPJ do Fisco autor do evento
+     */
+    CNPJ?: string;
+    /**
+     * @param {string} CPF - CPF do autor do evento
+     */
+    CPF?: string;
+    /**
+     * @param {string} chNFe - Chave de Acesso da NF-e à qual o evento será vinculado
+     */
+    chNFe: string;
+    /**
+     * @param {string} dhEvento - Data e hora do evento no formato AAAA-MM-DD-Thh:mm:ssTZD (UTC)
+     */
+    dhEvento: string;
+    /**
+     * @param {string} tpEvento - 412150 Apresentação para Desembaraço Fiscal em área incentivada
+     */
+    tpEvento: '412150';
+    /**
+     * @param {number} nSeqEvento - Sequencial do evento para o mesmo tipo de evento
+     */
+    nSeqEvento: number;
+    /**
+     * @param {string} verEvento - Versão do grupo de detalhe do evento ("1.00").
+     */
+    verEvento: string;
+    /**
+     * @param {any} detEvento - Detalhes do evento (schema e412150_v1.00.xsd).
+     */
+    detEvento: {
+        /**
+         * @param {string} descEvento - "Apresentação para Desembaraço Fiscal em área incentivada"
+         */
+        descEvento: 'Apresentação para Desembaraço Fiscal em área incentivada';
+        /**
+         * @param {number} cOrgaoAutor - Código da UF do Fisco autor (12, 13, 16, 11 ou 14)
+         */
+        cOrgaoAutor: number;
+        /**
+         * @param {number} tpAutor - Informar 5=Fisco
+         */
+        tpAutor: 5;
+        /**
+         * @param {string} verAplic - Versão do aplicativo do autor do evento (1 a 20 caracteres)
+         */
+        verAplic: string;
+        /**
+         * @param {string} xObs - Observações (1 a 255 caracteres), opcional
+         */
+        xObs?: string;
+    };
+}
+
+export interface ApresentacaoDesembaracoAreaIncentivada {
+    /**
+     * @param {number} idLote - Identificador de controle do Lote de envio do Evento. A NT 2026.011 orienta enviar 1 evento RTC por requisição.
+     */
+    idLote: number;
+    /**
+     * @param {EventoApresentacaoDesembaracoAreaIncentivada[]} evento - Eventos 412150 (modelo 55, autor Fisco)
+     */
+    evento: EventoApresentacaoDesembaracoAreaIncentivada[]
+}
+
+/**
+ * Conclusão do Desembaraço Fiscal em área incentivada (412154) - NT 2026.011 v1.01,
+ * onda 1 (produção 18/01/2027). NF-e modelo 55, autor Fisco (tpAutor=5), gerado somente
+ * pelas UF AC, AM, AP, RO e RR, com certificado autorizado para o cOrgaoAutor (rejeições
+ * 1366/1367). Autorizado na SVRS: a lib roteia sozinha. Passível de cancelamento, mas só
+ * pode existir um evento deste tipo por NF-e, cancelado ou não (rejeição 825).
+ */
+interface EventoConclusaoDesembaracoAreaIncentivada {
+    /**
+     * @param {number} cOrgao - Código da UF do Fisco autor do evento (12-AC, 13-AM, 16-AP, 11-RO ou 14-RR)
+     */
+    cOrgao: number;
+    /**
+     * @param {number} tpAmb - Identificação do Ambiente: 1- Produção; 2- Homologação;
+     */
+    tpAmb: number;
+    /**
+     * @param {string} CNPJ - CNPJ do Fisco autor do evento
+     */
+    CNPJ?: string;
+    /**
+     * @param {string} CPF - CPF do autor do evento
+     */
+    CPF?: string;
+    /**
+     * @param {string} chNFe - Chave de Acesso da NF-e à qual o evento será vinculado
+     */
+    chNFe: string;
+    /**
+     * @param {string} dhEvento - Data e hora do evento no formato AAAA-MM-DD-Thh:mm:ssTZD (UTC)
+     */
+    dhEvento: string;
+    /**
+     * @param {string} tpEvento - 412154 Conclusão do Desembaraço Fiscal em área incentivada
+     */
+    tpEvento: '412154';
+    /**
+     * @param {number} nSeqEvento - Sequencial do evento para o mesmo tipo de evento
+     */
+    nSeqEvento: number;
+    /**
+     * @param {string} verEvento - Versão do grupo de detalhe do evento ("1.00").
+     */
+    verEvento: string;
+    /**
+     * @param {any} detEvento - Detalhes do evento (schema e412154_v1.00.xsd).
+     */
+    detEvento: {
+        /**
+         * @param {string} descEvento - "Conclusão do Desembaraço Fiscal em área incentivada"
+         */
+        descEvento: 'Conclusão do Desembaraço Fiscal em área incentivada';
+        /**
+         * @param {number} cOrgaoAutor - Código da UF do Fisco autor (12, 13, 16, 11 ou 14)
+         */
+        cOrgaoAutor: number;
+        /**
+         * @param {number} tpAutor - Informar 5=Fisco
+         */
+        tpAutor: 5;
+        /**
+         * @param {string} verAplic - Versão do aplicativo do autor do evento (1 a 20 caracteres)
+         */
+        verAplic: string;
+        /**
+         * @param {string} xObs - Observações (1 a 255 caracteres), opcional
+         */
+        xObs?: string;
+    };
+}
+
+export interface ConclusaoDesembaracoAreaIncentivada {
+    /**
+     * @param {number} idLote - Identificador de controle do Lote de envio do Evento. A NT 2026.011 orienta enviar 1 evento RTC por requisição.
+     */
+    idLote: number;
+    /**
+     * @param {EventoConclusaoDesembaracoAreaIncentivada[]} evento - Eventos 412154 (modelo 55, autor Fisco)
+     */
+    evento: EventoConclusaoDesembaracoAreaIncentivada[]
 }

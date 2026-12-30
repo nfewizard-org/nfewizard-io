@@ -40,3 +40,4 @@ export type {
     SchemaValidationResult,
 } from './validateSchema.js';
 export { formatarGrupoPgtoVinc, formatarDetEventoVinculacaoPagamento } from './vinculacaoPagamento.js';
+export { formatarDetEventoApropriacaoCreditoCBS } from './eventosRtc.js';
