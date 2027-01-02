@@ -33,9 +33,7 @@ export default [
         declaration: true,
         declarationMap: false,
         compilerOptions: {
-          rootDir: '.',
-          module: 'NodeNext',
-          moduleResolution: 'NodeNext'
+          rootDir: '.'
         }
       })
     ]
@@ -60,9 +58,7 @@ export default [
         declaration: true,
         declarationMap: false,
         compilerOptions: {
-          rootDir: '.',
-          module: 'NodeNext',
-          moduleResolution: 'NodeNext'
+          rootDir: '.'
         }
       })
     ]
